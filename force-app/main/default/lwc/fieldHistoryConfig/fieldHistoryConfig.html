@@ -22,6 +22,18 @@
                         ></lightning-combobox>
                     </lightning-layout-item>
                     <lightning-layout-item size="12" small-device-size="6" padding="around-small">
+                        <template if:true={hasSelectedObject}>
+                            <lightning-input
+                                type="toggle"
+                                label={objectTrackingLabel}
+                                checked={objectEnabled}
+                                message-toggle-active="Enabled"
+                                message-toggle-inactive="Stopped"
+                                onchange={handleObjectEnabledToggle}
+                            ></lightning-input>
+                        </template>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="6" padding="around-small">
                         <lightning-combobox
                             label="Field"
                             placeholder="Select a field"

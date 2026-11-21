@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Old_Date_Value__c</fullName>
+    <description>Date mirrored as DateTime at midnight. Big Objects do not support a Date field type.</description>
+    <label>Old Date Value</label>
+    <required>false</required>
+    <type>DateTime</type>
+</CustomField>

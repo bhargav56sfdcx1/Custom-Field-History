@@ -1,0 +1,48 @@
+<template>
+    <lightning-card title={cardTitle} icon-name="standard:record_lookup">
+        <lightning-button-icon
+            slot="actions"
+            icon-name="utility:refresh"
+            alternative-text="Refresh"
+            title="Refresh"
+            onclick={handleRefresh}
+        ></lightning-button-icon>
+
+        <div class="slds-var-p-horizontal_small">
+            <template lwc:if={error}>
+                <div class="slds-text-color_error slds-var-p-around_small" role="alert">
+                    {error}
+                </div>
+            </template>
+
+            <template lwc:if={isEmpty}>
+                <div class="slds-illustration slds-illustration_small slds-var-p-around_medium">
+                    <p class="slds-text-body_regular slds-text-color_weak">
+                        No field history has been captured for this record yet.
+                    </p>
+                </div>
+            </template>
+
+            <template lwc:if={hasRows}>
+                <div style="height: 320px;">
+                    <lightning-datatable
+                        key-field="id"
+                        columns={columns}
+                        data={rows}
+                        hide-checkbox-column
+                        show-row-number-column
+                        enable-infinite-loading
+                        onloadmore={handleLoadMore}
+                        is-loading={isLoading}
+                    ></lightning-datatable>
+                </div>
+            </template>
+
+            <template lwc:if={isLoading}>
+                <div class="slds-align_absolute-center slds-var-p-around_small">
+                    <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+                </div>
+            </template>
+        </div>
+    </lightning-card>
+</template>

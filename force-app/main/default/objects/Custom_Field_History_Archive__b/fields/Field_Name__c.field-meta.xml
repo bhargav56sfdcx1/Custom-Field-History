@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Field_Name__c</fullName>
+    <description>Indexed. A Big Object index can use at most 100 characters. Change_Timestamp__c counts as 3, so Object_Name__c (40) + Record_Id__c (18) + this field must stay at 39.</description>
+    <label>Field Name</label>
+    <length>39</length>
+    <required>true</required>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

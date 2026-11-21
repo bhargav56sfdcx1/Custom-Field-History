@@ -6,9 +6,12 @@ import getObjectFields from '@salesforce/apex/FieldHistoryConfigController.getOb
 import getExistingConfigs from '@salesforce/apex/FieldHistoryConfigController.getExistingConfigs';
 import saveConfigs from '@salesforce/apex/FieldHistoryConfigController.saveConfigs';
 
+const OBJECT_SENTINEL_FIELD = '*';
+
 const COLUMNS = [
     { label: 'Object', fieldName: 'objectApiName', type: 'text', sortable: true },
     { label: 'Field', fieldName: 'fieldApiName', type: 'text', sortable: true },
+    { label: 'Type', fieldName: 'fieldType', type: 'text', initialWidth: 120 },
     { label: 'Create', fieldName: 'trackOnCreate', type: 'boolean', editable: true, initialWidth: 90 },
     { label: 'Update', fieldName: 'trackOnUpdate', type: 'boolean', editable: true, initialWidth: 90 },
     { label: 'Delete', fieldName: 'trackOnDelete', type: 'boolean', editable: true, initialWidth: 90 },
@@ -31,9 +34,12 @@ export default class FieldHistoryConfig extends LightningElement {
     @track objectOptions = [];
     @track fieldOptions = [];
     @track configRows = [];
+    /** Map of objectApiName -> { developerName, objectEnabled } for sentinel rows. */
+    @track objectEnablement = {};
 
     selectedObject = '';
     selectedField = '';
+    objectEnabled = true;
     newTrackCreate = true;
     newTrackUpdate = true;
     newTrackDelete = true;
@@ -59,7 +65,7 @@ export default class FieldHistoryConfig extends LightningElement {
     wiredConfigs(result) {
         this.wiredConfigResult = result;
         if (result.data) {
-            this.configRows = result.data.map((row) => ({ ...row, id: row.developerName }));
+            this.applyLoadedConfigs(result.data);
         } else if (result.error) {
             this.showToast('Error loading configuration', this.reduceError(result.error), 'error');
         }
@@ -78,11 +84,22 @@ export default class FieldHistoryConfig extends LightningElement {
         return !this.selectedObject || this.fieldOptions.length === 0;
     }
 
+    get hasSelectedObject() {
+        return !!this.selectedObject;
+    }
+
+    get objectTrackingLabel() {
+        return this.objectEnabled
+            ? 'Object tracking enabled'
+            : 'Object tracking stopped — field history will not be captured';
+    }
+
     // ----- Handlers ----------------------------------------------------
     async handleObjectChange(event) {
         this.selectedObject = event.detail.value;
         this.selectedField = '';
         this.fieldOptions = [];
+        this.syncObjectEnabledToggle();
         if (!this.selectedObject) {
             return;
         }
@@ -99,6 +116,22 @@ export default class FieldHistoryConfig extends LightningElement {
 
     handleFieldChange(event) {
         this.selectedField = event.detail.value;
+    }
+
+    handleObjectEnabledToggle(event) {
+        this.objectEnabled = event.target.checked;
+        if (!this.selectedObject) {
+            return;
+        }
+        const current = this.objectEnablement[this.selectedObject] || {};
+        this.objectEnablement = {
+            ...this.objectEnablement,
+            [this.selectedObject]: {
+                ...current,
+                objectApiName: this.selectedObject,
+                objectEnabled: this.objectEnabled
+            }
+        };
     }
 
     handleCreateToggle(event) {
@@ -118,6 +151,14 @@ export default class FieldHistoryConfig extends LightningElement {
         if (this.isAddDisabled) {
             return;
         }
+        if (this.selectedField === OBJECT_SENTINEL_FIELD) {
+            this.showToast(
+                'Reserved field',
+                '"*" is reserved for the object-level enablement row.',
+                'warning'
+            );
+            return;
+        }
         const exists = this.configRows.some(
             (r) =>
                 r.objectApiName === this.selectedObject &&
@@ -131,24 +172,37 @@ export default class FieldHistoryConfig extends LightningElement {
             );
             return;
         }
+        const selected = (this.fieldOptions || []).find((f) => f.value === this.selectedField);
         const newRow = {
             id: `${this.selectedObject}_${this.selectedField}_new`,
             developerName: '',
             masterLabel: `${this.selectedObject} ${this.selectedField}`,
             objectApiName: this.selectedObject,
             fieldApiName: this.selectedField,
+            fieldType: selected ? selected.type : null,
             trackOnCreate: this.newTrackCreate,
             trackOnUpdate: this.newTrackUpdate,
             trackOnDelete: this.newTrackDelete,
             trackOnUndelete: this.newTrackUndelete,
-            active: true
+            active: true,
+            objectEnabled: true,
+            isObjectSentinel: false
         };
         this.configRows = [...this.configRows, newRow];
+        // Ensure a sentinel entry exists for this object so save persists the kill switch.
+        if (!this.objectEnablement[this.selectedObject]) {
+            this.objectEnablement = {
+                ...this.objectEnablement,
+                [this.selectedObject]: {
+                    objectApiName: this.selectedObject,
+                    objectEnabled: this.objectEnabled
+                }
+            };
+        }
         this.resetAddForm();
     }
 
     handleCellChange(event) {
-        // Track inline edits; merged into rows on save.
         const changes = event.detail.draftValues;
         const map = new Map(this.draftValues.map((d) => [d.id, d]));
         changes.forEach((c) => {
@@ -167,7 +221,6 @@ export default class FieldHistoryConfig extends LightningElement {
     }
 
     async handleSave(event) {
-        // Merge drafts coming from the datatable inline "Save" event, if any.
         const eventDrafts = event?.detail?.draftValues;
         if (Array.isArray(eventDrafts) && eventDrafts.length) {
             const map = new Map(this.draftValues.map((d) => [d.id, d]));
@@ -184,7 +237,6 @@ export default class FieldHistoryConfig extends LightningElement {
                 'success'
             );
             this.draftValues = [];
-            // Give the metadata deployment a moment, then refresh.
             // eslint-disable-next-line @lwc/lwc/no-async-operation
             setTimeout(() => refreshApex(this.wiredConfigResult), 4000);
         } catch (error) {
@@ -199,24 +251,91 @@ export default class FieldHistoryConfig extends LightningElement {
     }
 
     // ----- Helpers -----------------------------------------------------
+    applyLoadedConfigs(rows) {
+        const enablement = {};
+        const fieldRows = [];
+        rows.forEach((row) => {
+            if (row.isObjectSentinel || row.fieldApiName === OBJECT_SENTINEL_FIELD) {
+                enablement[row.objectApiName] = {
+                    developerName: row.developerName,
+                    masterLabel: row.masterLabel,
+                    objectApiName: row.objectApiName,
+                    objectEnabled: row.objectEnabled !== false
+                };
+            } else {
+                fieldRows.push({ ...row, id: row.developerName });
+            }
+        });
+        this.objectEnablement = enablement;
+        this.configRows = fieldRows;
+        this.syncObjectEnabledToggle();
+    }
+
+    syncObjectEnabledToggle() {
+        if (!this.selectedObject) {
+            this.objectEnabled = true;
+            return;
+        }
+        const entry = this.objectEnablement[this.selectedObject];
+        this.objectEnabled = entry ? entry.objectEnabled !== false : true;
+    }
+
     applyDrafts() {
         const draftMap = new Map(this.draftValues.map((d) => [d.id, d]));
-        const merged = this.configRows.map((row) => {
+        const fieldPayload = this.configRows.map((row) => {
             const draft = draftMap.get(row.id);
-            return draft ? { ...row, ...draft } : { ...row };
+            const merged = draft ? { ...row, ...draft } : { ...row };
+            return {
+                developerName: merged.developerName,
+                masterLabel: merged.masterLabel,
+                objectApiName: merged.objectApiName,
+                fieldApiName: merged.fieldApiName,
+                fieldType: merged.fieldType,
+                trackOnCreate: merged.trackOnCreate,
+                trackOnUpdate: merged.trackOnUpdate,
+                trackOnDelete: merged.trackOnDelete,
+                trackOnUndelete: merged.trackOnUndelete,
+                active: merged.active,
+                objectEnabled: true,
+                isObjectSentinel: false
+            };
         });
-        // Strip UI-only fields before sending to Apex.
-        return merged.map((r) => ({
-            developerName: r.developerName,
-            masterLabel: r.masterLabel,
-            objectApiName: r.objectApiName,
-            fieldApiName: r.fieldApiName,
-            trackOnCreate: r.trackOnCreate,
-            trackOnUpdate: r.trackOnUpdate,
-            trackOnDelete: r.trackOnDelete,
-            trackOnUndelete: r.trackOnUndelete,
-            active: r.active
-        }));
+
+        // Always persist sentinel rows for objects that have field configs or an explicit toggle.
+        const objects = new Set([
+            ...fieldPayload.map((r) => r.objectApiName),
+            ...Object.keys(this.objectEnablement)
+        ]);
+        if (this.selectedObject) {
+            objects.add(this.selectedObject);
+        }
+
+        const sentinelPayload = [];
+        objects.forEach((objectApiName) => {
+            if (!objectApiName) {
+                return;
+            }
+            const entry = this.objectEnablement[objectApiName] || {};
+            const enabled =
+                objectApiName === this.selectedObject
+                    ? this.objectEnabled
+                    : entry.objectEnabled !== false;
+            sentinelPayload.push({
+                developerName: entry.developerName || '',
+                masterLabel: entry.masterLabel || `${objectApiName} Object`,
+                objectApiName,
+                fieldApiName: OBJECT_SENTINEL_FIELD,
+                trackOnCreate: false,
+                trackOnUpdate: false,
+                trackOnDelete: false,
+                trackOnUndelete: false,
+                active: true,
+                objectEnabled: enabled,
+                isObjectSentinel: true
+            });
+        });
+
+        return [...fieldPayload, ...sentinelPayload];
     }
 
     resetAddForm() {

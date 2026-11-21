@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
-    <fullName>New_Value__c</fullName>
-    <externalId>false</externalId>
-    <label>New Value</label>
+    <fullName>Old_Long_Text_Value__c</fullName>
+    <description>Mirror of the custom history long text value.</description>
+    <label>Old Long Text Value</label>
     <length>131072</length>
-    <trackHistory>false</trackHistory>
+    <required>false</required>
     <type>LongTextArea</type>
     <visibleLines>3</visibleLines>
 </CustomField>

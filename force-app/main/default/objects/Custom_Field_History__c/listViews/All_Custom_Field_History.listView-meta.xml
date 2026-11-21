@@ -5,9 +5,10 @@
     <columns>Object_Name__c</columns>
     <columns>Record_Id__c</columns>
     <columns>Field_Name__c</columns>
+    <columns>Field_Type__c</columns>
     <columns>Operation__c</columns>
-    <columns>Old_Value__c</columns>
-    <columns>New_Value__c</columns>
+    <columns>Old_Text_Value__c</columns>
+    <columns>New_Text_Value__c</columns>
     <columns>Changed_By__c</columns>
     <columns>Change_Timestamp__c</columns>
     <filterScope>Everything</filterScope>

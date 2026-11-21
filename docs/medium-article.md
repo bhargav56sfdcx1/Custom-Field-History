@@ -35,11 +35,11 @@ Four moving parts:
 
 1. **Custom Metadata (`Field_History_Config__mdt`)** — the single source of truth for *what* we track. Each record maps an **object + field** to four booleans (track on create/update/delete/undelete) and an `Active` switch.
 
-2. **A generic capture service (`FieldHistoryService`)** — dropped into any object trigger via a single line. It reads the metadata, diffs old vs. new values, and publishes **one platform event per changed record**, packing all of that record's field changes into a compact JSON payload.
+2. **A generic capture service (`FieldHistoryService`)** — dropped into any object trigger via a single line. It reads the metadata, diffs old vs. new values, and publishes **one platform event for the whole trigger batch**, packing every record and its field changes into a compact JSON payload.
 
-3. **A platform event (`Field_History_Event__e`)** — the decoupling layer. Publishing is cheap and happens *after commit*, so the tracked transaction stays fast and we only log changes that actually stuck. Emitting one event per record (rather than per field) keeps event‑allocation usage proportional to records touched.
+3. **A platform event (`Field_History_Event__e`)** — the decoupling layer. Publishing is cheap and happens *after commit*, so the tracked transaction stays fast and we only log changes that actually stuck. Emitting one event per transaction (rather than per record or per field) keeps event‑allocation usage tiny — updating 100 records fires a single event.
 
-4. **A log object (`Custom_Field_History__c`)** — an immutable, OOB‑style table. A trigger on the platform event fans each JSON payload back out and bulk‑inserts one row per field change — across every event — in a single DML.
+4. **A log object (`Custom_Field_History__c`)** — an immutable, OOB‑style table. A trigger on the platform event fans the JSON payload back out and bulk‑inserts one row per field change — across every record — in a single DML.
 
 ```
 DML → Object Trigger → FieldHistoryService → Field_History_Event__e → FieldHistoryEventProcessor → Custom_Field_History__c
@@ -85,20 +85,20 @@ public static void captureChanges(
         FieldHistoryConfigProvider.getObjectConfig(objectApiName);
     if (cfg == null) return; // not configured → do nothing
 
-    List<Field_History_Event__e> events = new List<Field_History_Event__e>();
+    // Collect every changed record in the batch...
+    List<FieldHistoryRecordChange> recordChanges = new List<FieldHistoryRecordChange>();
     for (SObject record : records) {
-        // Collect ALL tracked field changes for this record...
         List<FieldHistoryChange> changes = buildChanges(operation, record, oldMap, fields, fieldMap);
         if (!changes.isEmpty()) {
-            // ...and emit a SINGLE event carrying them as a JSON payload.
-            events.add(newEvent(objectApiName, record.Id, operationLabel, changes));
+            recordChanges.add(new FieldHistoryRecordChange(record.Id, changes));
         }
     }
-    publish(events); // single bulk EventBus.publish
+    // ...and emit ONE event for the whole batch (chunked only if it won't fit).
+    publish(buildEvents(objectApiName, operationLabel, recordChanges));
 }
 ```
 
-Notice: **no SOQL or DML in loops**, describe results cached, only genuinely changed fields are captured, and we publish **one event per record** instead of one per field.
+Notice: **no SOQL or DML in loops**, describe results cached, only genuinely changed fields are captured, and the entire batch publishes as **one event** — 100 records updated fires a single event, not 100.
 
 ### 3. Plugging in an object is one line
 

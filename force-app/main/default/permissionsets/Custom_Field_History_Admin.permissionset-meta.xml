@@ -7,6 +7,10 @@
         <application>Custom_Field_History</application>
         <visible>true</visible>
     </applicationVisibilities>
+    <applicationVisibilities>
+        <application>Field_History_Explorer</application>
+        <visible>true</visible>
+    </applicationVisibilities>
     <classAccesses>
         <apexClass>FieldHistoryConfigController</apexClass>
         <enabled>true</enabled>
@@ -27,9 +31,22 @@
         <apexClass>FieldHistoryMetadataDeployCallback</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>CustomFieldHistoryController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <objectPermissions>
         <object>Custom_Field_History__c</object>
         <allowCreate>true</allowCreate>
+        <allowDelete>false</allowDelete>
+        <allowEdit>false</allowEdit>
+        <allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords>
+        <viewAllRecords>true</viewAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <object>Field_History_Event_Receipt__c</object>
+        <allowCreate>false</allowCreate>
         <allowDelete>false</allowDelete>
         <allowEdit>false</allowEdit>
         <allowRead>true</allowRead>
@@ -52,12 +69,97 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <field>Custom_Field_History__c.Old_Value__c</field>
+        <field>Custom_Field_History__c.Field_Type__c</field>
         <editable>false</editable>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <field>Custom_Field_History__c.New_Value__c</field>
+        <field>Custom_Field_History__c.Old_Text_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.New_Text_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.Old_Long_Text_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.New_Long_Text_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.Old_Number_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.New_Number_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.Old_Currency_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.New_Currency_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.Old_Picklist_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.New_Picklist_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.Old_Date_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.New_Date_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.Old_DateTime_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.New_DateTime_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.Old_Boolean_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.New_Boolean_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.Old_Reference_Value__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.New_Reference_Value__c</field>
         <editable>false</editable>
         <readable>true</readable>
     </fieldPermissions>
@@ -81,8 +183,21 @@
         <editable>false</editable>
         <readable>true</readable>
     </fieldPermissions>
+    <fieldPermissions>
+        <field>Custom_Field_History__c.Event_Uuid__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
     <tabSettings>
         <tab>Custom_Field_History_Config</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Field_History_List</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Field_History_Explorer</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>

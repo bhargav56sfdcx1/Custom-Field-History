@@ -9,6 +9,8 @@
     <label>Custom Field History</label>
     <navType>Standard</navType>
     <tabs>Custom_Field_History_Config</tabs>
+    <tabs>Field_History_Explorer</tabs>
+    <tabs>Field_History_List</tabs>
     <tabs>Custom_Field_History__c</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

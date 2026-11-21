@@ -1,0 +1,93 @@
+<template>
+    <lightning-card title="Field History" icon-name="standard:record_lookup">
+        <span slot="actions" class="slds-text-body_small slds-var-p-right_small slds-align-middle">
+            {countLabel}
+        </span>
+        <lightning-button-icon
+            slot="actions"
+            icon-name="utility:refresh"
+            alternative-text="Refresh"
+            title="Refresh"
+            onclick={handleRefresh}
+        ></lightning-button-icon>
+
+        <div class="slds-var-p-horizontal_medium">
+            <lightning-layout multiple-rows class="slds-var-m-bottom_small">
+                <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="around-small">
+                    <lightning-combobox
+                        label="Object"
+                        value={objectName}
+                        options={objectOptions}
+                        onchange={handleObjectChange}
+                    ></lightning-combobox>
+                </lightning-layout-item>
+                <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="around-small">
+                    <lightning-input
+                        type="search"
+                        label="Changed By (name)"
+                        value={userSearch}
+                        onchange={handleUserChange}
+                        placeholder="e.g. Jane Doe"
+                    ></lightning-input>
+                </lightning-layout-item>
+                <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="around-small">
+                    <lightning-input
+                        type="date"
+                        label="From"
+                        value={startDate}
+                        onchange={handleStartDateChange}
+                    ></lightning-input>
+                </lightning-layout-item>
+                <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="around-small">
+                    <lightning-input
+                        type="date"
+                        label="To"
+                        value={endDate}
+                        onchange={handleEndDateChange}
+                    ></lightning-input>
+                </lightning-layout-item>
+            </lightning-layout>
+
+            <div class="slds-var-m-bottom_small">
+                <lightning-button
+                    label="Reset filters"
+                    icon-name="utility:clear"
+                    onclick={handleReset}
+                ></lightning-button>
+            </div>
+
+            <template lwc:if={error}>
+                <div class="slds-text-color_error slds-var-p-around_small" role="alert">
+                    {error}
+                </div>
+            </template>
+
+            <template lwc:if={isEmpty}>
+                <div class="slds-var-p-around_medium slds-text-color_weak">
+                    No field history matches the current filters.
+                </div>
+            </template>
+
+            <template lwc:if={hasRows}>
+                <div style="height: 520px;">
+                    <lightning-datatable
+                        key-field="id"
+                        columns={columns}
+                        data={rows}
+                        hide-checkbox-column
+                        show-row-number-column
+                        enable-infinite-loading
+                        onloadmore={handleLoadMore}
+                        is-loading={isLoading}
+                    ></lightning-datatable>
+                </div>
+            </template>
+
+            <template lwc:if={isLoading}>
+                <div class="slds-align_absolute-center slds-var-p-around_small">
+                    <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+                </div>
+            </template>
+        </div>
+    </lightning-card>
+</template>

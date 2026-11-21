@@ -1,73 +1,87 @@
-# Custom Field History for Salesforce
+# Custom Field History
 
-A metadata‑driven, platform‑event‑powered **custom field history** framework that removes Salesforce's built‑in field‑tracking limits.
+Salesforce field history stops at 20 fields per object, tracks only create and update, and keeps that history for about 18–24 months. This project records **any number of fields, on any object, for create, update, delete, and undelete**, without making the user's save wait for the audit write.
 
-> Salesforce lets you track history on a **maximum of 20 fields per object**. This framework lets you capture history on **any number of fields, on any object**, per DML operation, with zero per‑object Apex.
+## The problem
 
----
+Standard field history is written during the save itself.
 
-## Why this exists
-
-| Standard Salesforce | Custom Field History |
+| Standard field history | What that means in practice |
 |---|---|
-| Max 20 tracked fields per object | Unlimited fields, any object |
-| `Create` / `Update` only, no per‑op control | Per‑operation control: **Create / Update / Delete / Undelete** |
-| History retained ~18–24 months | Stored in a custom object you own & control |
-| Config via page layout, per object | Central **custom metadata** + point‑and‑click LWC |
-| Adds to the tracked transaction | **Asynchronous** via Platform Events — no impact on the source transaction |
+| 20 fields per object | A busy object cannot track every field that matters. |
+| Create and update only | Deletes and undeletes leave no field-level trail. |
+| Kept about 18–24 months | Older audit data disappears. |
+| Written in the same transaction | Every extra tracked field adds work to the user's save. |
+| Configured per object | There is no single place to see, or pause, tracking. |
 
----
+## The solution
+
+An admin chooses the object, the fields, and the operations on one Lightning page. That choice is stored as custom metadata. Each object gets a trigger that is a single line. From there the platform does four jobs:
+
+1. **Decide.** On save, `FieldHistoryService` reads the metadata and keeps only the fields configured for that operation. An object-level switch can pause tracking without deleting the field list.
+2. **Hand off.** The service publishes **one platform event for the whole save**, and only **after the save commits**. If the save rolls back, nothing is logged. One hundred records still produce one event.
+3. **Record.** A separate transaction expands that event into one `Custom_Field_History__c` row per changed field. A row that fails is written to a failure log; the rest of the batch still saves.
+4. **Keep.** A scheduled batch copies older rows into a Big Object and deletes them from the custom object only after the copy succeeds. Recent history stays easy to query. Older history stops using standard data storage.
+
+The save the user just made pays for one event publish. The audit rows are written afterward.
 
 ## Architecture
 
-```
-        DML on any object (Account, Contact, MyObject__c ...)
-                              │
-                    after insert/update/delete/undelete
-                              │
-                 ┌────────────▼─────────────┐
-                 │      Object Trigger        │  (1 line: forwards trigger context)
-                 └────────────┬─────────────┘
-                              │
-                 ┌────────────▼─────────────┐        reads
-                 │    FieldHistoryService     │◄──────────────  Field_History_Config__mdt
-                 │  (generic capture engine)  │   (what to track, per operation)
-                 └────────────┬─────────────┘
-                              │ EventBus.publish — ONE event per record (bulk)
-                 ┌────────────▼─────────────┐
-                 │    Field_History_Event__e  │  Platform Event (PublishAfterCommit)
-                 │  + Changes__c JSON payload │  all field changes for the record
-                 └────────────┬─────────────┘
-                              │ after insert
-                 ┌────────────▼─────────────┐
-                 │  FieldHistoryEventProcessor│  fan JSON → rows, single bulk insert
-                 └────────────┬─────────────┘
-                              │
-                 ┌────────────▼─────────────┐
-                 │    Custom_Field_History__c │  Immutable log (OOB‑style table)
-                 └───────────────────────────┘
+```mermaid
+sequenceDiagram
+    actor User
+    participant Save as Record save
+    participant Svc as FieldHistoryService
+    participant Cfg as Field History Config
+    participant Evt as Platform event
+    participant Proc as Event processor
+    participant Log as Custom Field History
+    participant Arc as Big Object archive
+
+    User->>Save: Create, update, delete, or undelete
+    Save->>Svc: One-line object trigger
+    Svc->>Cfg: Which fields apply to this operation?
+    Svc->>Evt: One event, published after commit
+    Note over Save,Evt: The user transaction ends here
+    Evt->>Proc: Separate transaction
+    Proc->>Log: One row per changed field
+    Log->>Arc: Scheduled batch copies rows, then deletes them
 ```
 
-**Why platform events?** The tracked transaction only pays for a bulk `EventBus.publish`. Writing the history rows happens in a **separate transaction**, so history logging never slows down (or rolls back) the user's save. `PublishAfterCommit` guarantees we only log changes that actually committed.
+| Piece | What it is | Why it is there |
+|---|---|---|
+| Field History Config | Custom metadata | Which object, which fields, and which operations. One switch pauses a whole object. |
+| Object trigger | One line of Apex per object | Passes the save to the shared service. |
+| Platform event | `Field_History_Event__e` | Carries the whole batch as one JSON payload, and only after the save commits. |
+| Custom Field History | Custom object | The recent audit log. One row per field change. This is what the Lightning pages read. |
+| Failure log | `Field_History_Log__c` | A payload that could not be read, or a history row that failed to insert. |
+| Big Object archive | `Custom_Field_History_Archive__b` | Long-term copy. Filled by `FieldHistoryArchiveBatch`. |
+| Lightning pages | Config, explorer, and record history | Admins choose what to track and read recent history. |
+
+A field change is stored as its own row: object, record, field, old value, new value, operation, who changed it, and when. The same shape is copied into the archive.
 
 ---
 
-## Components
+## Reference
 
 ### Data model
 | Component | API Name | Purpose |
 |---|---|---|
-| Custom Metadata Type | `Field_History_Config__mdt` | Declares which **object + field** is tracked, and for which **operations** (`Track_On_Create/Update/Delete/Undelete__c`) plus an `Active__c` switch. |
-| Platform Event | `Field_History_Event__e` | Carries **one record's** full set of tracked changes: record-level metadata (object, record id, operation, user, timestamp, transaction id) plus all field changes as a compact JSON payload in `Changes__c`. |
-| Custom Object | `Custom_Field_History__c` | The persistent, immutable field‑history log. One row per changed field per operation, modeled after the OOB field‑history table. |
+| Custom Metadata Type | `Field_History_Config__mdt` | Declares which **object + field** is tracked, and for which **operations** (`Track_On_Create/Update/Delete/Undelete__c`) plus an `Active__c` switch. An object-level **sentinel** row (`Field_API_Name__c = *`) carries `Object_Enabled__c` — set to `false` to stop all tracking for that object without deleting field configs. |
+| Platform Event | `Field_History_Event__e` | Carries **the whole trigger batch**: transaction-level metadata (object, operation, user, timestamp, transaction id) plus every record and its field changes as a compact JSON payload in `Changes__c`. One event per transaction (chunked only if the payload would exceed the field limit). |
+| Custom Object | `Custom_Field_History__c` | The recent, queryable audit log. One row per changed field per operation. |
+| Custom Object | `Field_History_Log__c` | Failure log for a payload that could not be parsed or a history row that failed to insert. |
+| Big Object | `Custom_Field_History_Archive__b` | Long-term copy of the audit log, stored outside standard data storage. |
 
 ### Apex
 | Class | Responsibility |
 |---|---|
-| `FieldHistoryConfigProvider` | Cached accessor over the custom metadata (per‑object, per‑operation field sets). `@TestVisible` override for deterministic tests. |
-| `FieldHistoryService` | **Generic, bulk‑safe** capture engine. `captureChanges(Trigger.operationType, Trigger.new, Trigger.oldMap)`. Diffs old vs new and publishes **one event per changed record**. |
-| `FieldHistoryEventProcessor` | Fans each event's JSON payload back out into `Custom_Field_History__c` rows across all events in a **single bulk DML** (partial‑success). |
-| `FieldHistoryChange` | Compact serializable DTO for one field change (`f`/`o`/`n`), used as the event's JSON payload. |
+| `FieldHistoryConfigProvider` | Cached accessor over the custom metadata (per‑object, per‑operation field sets). Honors the object sentinel kill switch (`Object_Enabled__c`). `@TestVisible` override for deterministic tests. |
+| `FieldHistoryService` | **Generic, bulk‑safe** capture engine. `captureChanges(Trigger.operationType, Trigger.new, Trigger.oldMap)`. Diffs old vs new and publishes **one event for the entire batch** (100 records → 1 event). |
+| `FieldHistoryEventProcessor` | Fans each event's JSON payload (all records × all fields) back out into `Custom_Field_History__c` rows in a **single bulk DML** (partial‑success). Failures go to `Field_History_Log__c`. |
+| `FieldHistoryArchiveBatch` | Copies audit rows into the Big Object, then hard-deletes only the rows that archived successfully. Runnable as a batch or on a schedule. |
+| `CustomFieldHistoryController` | Read API for the history Lightning pages. Keyset pagination, one page at a time. |
+| `FieldHistoryRecordChange` / `FieldHistoryChange` | Compact serializable DTOs — a record (`r`) with its field changes (`c`), each change being `f`/`o`/`n`. Together they form the event's JSON payload. |
 | `FieldHistoryConfigController` | LWC controller: list trackable objects/fields, read existing config, and save config via the Metadata API. |
 | `FieldHistoryMetadataDeployCallback` | Async callback for the CMDT metadata deployment. |
 | `FieldHistoryException` | Framework exception. |
@@ -79,7 +93,9 @@ A metadata‑driven, platform‑event‑powered **custom field history** framewo
 | `AccountFieldHistoryTrigger` (on `Account`) | **Sample** showing the one‑line integration. Copy it for any object you want to track. |
 
 ### UI
-- **`fieldHistoryConfig` LWC** + **Field History Configuration** tab: pick an object, pick a field, choose operations (all selected by default), and save. Existing config is shown in an inline‑editable table.
+- **`fieldHistoryConfig` LWC** + **Field History Configuration** tab: pick an object, toggle **object-level tracking** on/off, pick a field, choose operations (all selected by default), and save. Existing field config is shown in an inline‑editable table.
+- **`fieldHistoryExplorer` LWC**: org-wide recent history, filterable by object, user, and date.
+- **`recordFieldHistory` LWC**: history for the record on the page.
 - **Custom Field History** Lightning app bundling the config tab and the Custom Field History log tab.
 - **Custom Field History Admin** permission set.
 
@@ -125,7 +141,7 @@ Then add the sample `Field_History_Config__mdt` records (Account Name / Phone sh
 ## Design decisions & best practices
 
 - **Bulkified everywhere** — no SOQL/DML inside loops; all events published in one bulk call and all history rows inserted in one bulk DML.
-- **One event per record** — the number of published events scales with records changed, not fields changed, minimizing event‑allocation usage. Each event's field detail travels as a JSON payload the processor fans back out.
+- **One event per transaction** — a 100‑record update publishes a single event (not 100), minimizing event‑allocation usage. The batch's full detail travels as a JSON payload the processor fans back out; it only splits into multiple events if the payload would exceed the `Changes__c` field limit.
 - **Metadata‑driven** — behavior changes are configuration, not code.
 - **Async by design** — platform events keep the tracked transaction fast and isolated.
 - **Governor‑friendly** — describe results and metadata are cached for the transaction.

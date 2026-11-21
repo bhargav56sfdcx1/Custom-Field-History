@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Event_Uuid__c</fullName>
+    <caseSensitive>false</caseSensitive>
+    <description>EventUuid of a Field_History_Event__e message the subscriber has already handled. Unique so a repeated delivery of that message is skipped.</description>
+    <externalId>true</externalId>
+    <label>Event Uuid</label>
+    <length>255</length>
+    <required>true</required>
+    <trackHistory>false</trackHistory>
+    <type>Text</type>
+    <unique>true</unique>
+</CustomField>

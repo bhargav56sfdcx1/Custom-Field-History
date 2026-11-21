@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Event_Uuid__c</fullName>
+    <description>EventUuid of the Field_History_Event__e message that created this history row. Several rows share one EventUuid because one event carries every field change in the batch. The unique copy used to skip a repeat lives on Field History Event Receipt.</description>
+    <externalId>true</externalId>
+    <label>Event Uuid</label>
+    <length>255</length>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

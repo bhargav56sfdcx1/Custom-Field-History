@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <allowInChatterGroups>false</allowInChatterGroups>
+    <compactLayoutAssignment>SYSTEM</compactLayoutAssignment>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>One row per Field_History_Event__e message already handled by the subscriber. A later delivery with the same EventUuid is skipped, so a bus duplicate does not insert a second set of history rows. Archive deletes Custom_Field_History__c rows; this receipt stays.</description>
+    <enableActivities>false</enableActivities>
+    <enableBulkApi>true</enableBulkApi>
+    <enableFeeds>false</enableFeeds>
+    <enableHistory>false</enableHistory>
+    <enableReports>true</enableReports>
+    <enableSearch>true</enableSearch>
+    <enableSharing>true</enableSharing>
+    <enableStreamingApi>true</enableStreamingApi>
+    <label>Field History Event Receipt</label>
+    <nameField>
+        <displayFormat>FHR-{0000000000}</displayFormat>
+        <label>Field History Event Receipt Number</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>Field History Event Receipts</pluralLabel>
+    <sharingModel>ReadWrite</sharingModel>
+    <visibility>Public</visibility>
+</CustomObject>
