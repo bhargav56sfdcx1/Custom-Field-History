@@ -1,0 +1,20 @@
+# Salesforce cache / local state
+.sfdx/
+.sf/
+.localdevserver/
+deploy-options.json
+
+# Logs
+*.log
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/settings.json
+
+# Illegal package files
+**/*.dup

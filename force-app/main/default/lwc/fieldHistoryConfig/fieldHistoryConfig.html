@@ -1,0 +1,98 @@
+<template>
+    <lightning-card title="Custom Field History — Field Configuration" icon-name="standard:record_lookup">
+        <lightning-button
+            slot="actions"
+            label="Refresh"
+            icon-name="utility:refresh"
+            onclick={handleRefresh}
+        ></lightning-button>
+
+        <div class="slds-var-p-horizontal_medium">
+            <!-- Add / edit form -->
+            <div class="slds-box slds-var-m-bottom_medium slds-theme_shade">
+                <p class="slds-text-title_caps slds-var-m-bottom_small">Add a field to track</p>
+                <lightning-layout multiple-rows="true" vertical-align="end">
+                    <lightning-layout-item size="12" small-device-size="6" padding="around-small">
+                        <lightning-combobox
+                            label="Object"
+                            placeholder="Select an object"
+                            options={objectOptions}
+                            value={selectedObject}
+                            onchange={handleObjectChange}
+                        ></lightning-combobox>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="6" padding="around-small">
+                        <lightning-combobox
+                            label="Field"
+                            placeholder="Select a field"
+                            options={fieldOptions}
+                            value={selectedField}
+                            disabled={fieldSelectDisabled}
+                            onchange={handleFieldChange}
+                        ></lightning-combobox>
+                    </lightning-layout-item>
+
+                    <lightning-layout-item size="6" small-device-size="3" padding="around-small">
+                        <lightning-input type="checkbox" label="Create" checked={newTrackCreate} onchange={handleCreateToggle}></lightning-input>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="6" small-device-size="3" padding="around-small">
+                        <lightning-input type="checkbox" label="Update" checked={newTrackUpdate} onchange={handleUpdateToggle}></lightning-input>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="6" small-device-size="3" padding="around-small">
+                        <lightning-input type="checkbox" label="Delete" checked={newTrackDelete} onchange={handleDeleteToggle}></lightning-input>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="6" small-device-size="3" padding="around-small">
+                        <lightning-input type="checkbox" label="Undelete" checked={newTrackUndelete} onchange={handleUndeleteToggle}></lightning-input>
+                    </lightning-layout-item>
+
+                    <lightning-layout-item size="12" padding="around-small">
+                        <lightning-button
+                            variant="brand"
+                            label="Add to list"
+                            icon-name="utility:add"
+                            disabled={isAddDisabled}
+                            onclick={handleAddRow}
+                        ></lightning-button>
+                    </lightning-layout-item>
+                </lightning-layout>
+            </div>
+
+            <template if:true={isLoading}>
+                <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+            </template>
+
+            <!-- Config table -->
+            <template if:true={hasRows}>
+                <lightning-datatable
+                    key-field="id"
+                    data={configRows}
+                    columns={columns}
+                    draft-values={draftValues}
+                    hide-checkbox-column="true"
+                    oncellchange={handleCellChange}
+                    onrowaction={handleRowAction}
+                    onsave={handleSave}
+                ></lightning-datatable>
+            </template>
+
+            <template if:false={hasRows}>
+                <div class="slds-illustration slds-illustration_small slds-var-p-around_medium slds-text-align_center">
+                    <p class="slds-text-body_regular">No fields are configured for history tracking yet. Add one above.</p>
+                </div>
+            </template>
+
+            <div class="slds-var-m-top_medium slds-text-align_right">
+                <lightning-button
+                    variant="brand"
+                    label="Save configuration"
+                    icon-name="utility:save"
+                    disabled={isSaving}
+                    onclick={handleSave}
+                ></lightning-button>
+                <template if:true={isSaving}>
+                    <lightning-spinner alternative-text="Saving" size="small"></lightning-spinner>
+                </template>
+            </div>
+        </div>
+    </lightning-card>
+</template>
