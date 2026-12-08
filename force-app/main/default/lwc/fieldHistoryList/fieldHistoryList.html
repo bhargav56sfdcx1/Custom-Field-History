@@ -22,6 +22,14 @@
                     ></lightning-combobox>
                 </lightning-layout-item>
                 <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="around-small">
+                    <lightning-combobox
+                        label="Operation"
+                        value={operation}
+                        options={operationOptions}
+                        onchange={handleOperationChange}
+                    ></lightning-combobox>
+                </lightning-layout-item>
+                <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="around-small">
                     <lightning-input
                         type="search"
                         label="Changed By (name)"

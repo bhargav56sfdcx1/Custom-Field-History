@@ -6,6 +6,13 @@ import getAllHistory from '@salesforce/apex/CustomFieldHistoryController.getAllH
 const PAGE_SIZE = 50;
 const DEBOUNCE_MS = 400;
 const MAX_FIELDS = 20;
+const OPERATION_OPTIONS = [
+    { label: 'All operations', value: '' },
+    { label: 'Create', value: 'Create' },
+    { label: 'Update', value: 'Update' },
+    { label: 'Delete', value: 'Delete' },
+    { label: 'Undelete', value: 'Undelete' }
+];
 
 const COLUMNS = [
     {
@@ -51,6 +58,7 @@ const COLUMNS = [
 
 export default class FieldHistoryExplorer extends LightningElement {
     columns = COLUMNS;
+    operationOptions = OPERATION_OPTIONS;
 
     @track rows = [];
     @track objectOptions = [];
@@ -59,6 +67,7 @@ export default class FieldHistoryExplorer extends LightningElement {
 
     // Filter state
     objectName = '';
+    operation = '';
     userSearch = '';
     startDate = null;
     endDate = null;
@@ -116,6 +125,11 @@ export default class FieldHistoryExplorer extends LightningElement {
         this.loadFieldNames();
     }
 
+    handleOperationChange(event) {
+        this.operation = event.detail.value;
+        this.applyFilters();
+    }
+
     handleFieldChange(event) {
         const selected = event.detail.value || [];
         this.selectedFields = selected.slice(0, MAX_FIELDS);
@@ -139,6 +153,7 @@ export default class FieldHistoryExplorer extends LightningElement {
 
     handleReset() {
         this.objectName = '';
+        this.operation = '';
         this.selectedFields = [];
         this.fieldOptions = [];
         this.userSearch = '';
@@ -174,6 +189,7 @@ export default class FieldHistoryExplorer extends LightningElement {
                 filters: {
                     objectName: this.objectName,
                     fieldNames: this.selectedFields,
+                    operation: this.operation,
                     userSearch: this.userSearch,
                     startDate: this.startDate,
                     endDate: this.endDate

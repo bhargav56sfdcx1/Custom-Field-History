@@ -1,6 +1,8 @@
 @IsTest
 private class FieldHistoryConfigControllerTest {
 
+    private static String lastDeleteBody;
+
     @IsTest
     static void returnsTrackableObjects() {
         FieldHistoryConfigController.objectListOverride = new List<Field_History_Object__mdt>{
@@ -100,8 +102,65 @@ private class FieldHistoryConfigControllerTest {
             System.assert(!hidden.contains(field.value), field.value + ' should not be selectable');
             values.add(field.value);
         }
-        System.assert(values.contains('Name'), 'Business fields stay selectable');
+        System.assert(values.contains('Name') || FieldHistoryConfigController.isStandardHistoryEnabled('Account', 'Name'),
+            'Name is listed unless Salesforce field history already tracks it');
+        for (FieldHistoryConfigController.FieldOption field : fields) {
+            System.assertEquals(
+                FieldHistoryConfigController.isStandardHistoryEnabled('Account', field.value),
+                field.standardHistory,
+                field.value
+            );
+        }
         System.assertEquals(new List<FieldHistoryConfigController.FieldOption>(), FieldHistoryConfigController.getObjectFields(''), 'Blank object yields empty list');
+    }
+
+    @IsTest
+    static void saveRejectsFieldsAlreadyInStandardHistory() {
+        String tracked;
+        for (FieldDefinition field : [
+            SELECT QualifiedApiName
+            FROM FieldDefinition
+            WHERE EntityDefinition.QualifiedApiName = 'Account'
+            AND IsFieldHistoryTracked = true
+            LIMIT 1
+        ]) {
+            tracked = field.QualifiedApiName;
+            if (tracked != null && tracked.contains('.')) {
+                tracked = tracked.substringAfterLast('.');
+            }
+        }
+        if (tracked == null) {
+            System.assertEquals(false, FieldHistoryConfigController.isStandardHistoryEnabled('Account', 'Name'));
+            return;
+        }
+
+        FieldHistoryConfigController.ConfigWrapper activeRow = new FieldHistoryConfigController.ConfigWrapper();
+        activeRow.objectApiName = 'Account';
+        activeRow.fieldApiName = tracked;
+        activeRow.active = true;
+        activeRow.isObjectSentinel = false;
+
+        try {
+            FieldHistoryConfigController.saveConfigs(
+                JSON.serialize(new List<FieldHistoryConfigController.ConfigWrapper>{ activeRow })
+            );
+            System.assert(false, 'A Salesforce history field should be rejected');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains(tracked), e.getMessage());
+        }
+
+        FieldHistoryConfigController.ConfigWrapper inactiveRow = new FieldHistoryConfigController.ConfigWrapper();
+        inactiveRow.objectApiName = 'Account';
+        inactiveRow.fieldApiName = tracked;
+        inactiveRow.active = false;
+        inactiveRow.isObjectSentinel = false;
+        System.assertEquals(
+            null,
+            FieldHistoryConfigController.saveConfigs(
+                JSON.serialize(new List<FieldHistoryConfigController.ConfigWrapper>{ inactiveRow })
+            ),
+            'An inactive row can be saved so the field can be removed'
+        );
     }
 
     @IsTest
@@ -154,6 +213,39 @@ private class FieldHistoryConfigControllerTest {
     }
 
     @IsTest
+    static void deleteConfigRemovesTheMetadataRecord() {
+        Test.setMock(HttpCalloutMock.class, new MetadataDeleteMock(true));
+        Test.startTest();
+        FieldHistoryConfigController.deleteConfig('Account_Name');
+        Test.stopTest();
+        System.assert(lastDeleteBody.contains('Field_History_Config.Account_Name'));
+        System.assert(lastDeleteBody.contains('<met:type>CustomMetadata</met:type>'));
+    }
+
+    @IsTest
+    static void deleteConfigReportsAMetadataFailure() {
+        Test.setMock(HttpCalloutMock.class, new MetadataDeleteMock(false));
+        Boolean thrown = false;
+        try {
+            FieldHistoryConfigController.deleteConfig('Account_Name');
+        } catch (Exception e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'A failed metadata delete is reported');
+    }
+
+    @IsTest
+    static void deleteConfigRejectsABlankName() {
+        Boolean thrown = false;
+        try {
+            FieldHistoryConfigController.deleteConfig(' ');
+        } catch (Exception e) {
+            thrown = true;
+        }
+        System.assert(thrown, 'A blank developer name cannot delete metadata');
+    }
+
+    @IsTest
     static void saveObjectSentinelKillSwitch() {
         FieldHistoryConfigController.ConfigWrapper sentinel = new FieldHistoryConfigController.ConfigWrapper();
         sentinel.objectApiName = 'Account';
@@ -169,6 +261,52 @@ private class FieldHistoryConfigControllerTest {
         Test.stopTest();
 
         System.assertEquals(null, jobId, 'Sentinel save is a no-op in tests');
+    }
+
+    @IsTest
+    static void saveEnabledObjectRequiresAField() {
+        FieldHistoryConfigController.ConfigWrapper sentinel = new FieldHistoryConfigController.ConfigWrapper();
+        sentinel.objectApiName = 'Account';
+        sentinel.fieldApiName = FieldHistoryConfigProvider.OBJECT_SENTINEL_FIELD;
+        sentinel.objectEnabled = true;
+        sentinel.isObjectSentinel = true;
+        sentinel.active = true;
+
+        try {
+            FieldHistoryConfigController.saveConfigs(
+                JSON.serialize(new List<FieldHistoryConfigController.ConfigWrapper>{ sentinel })
+            );
+            System.assert(false, 'Enabled audit trail without a field should be rejected');
+        } catch (AuraHandledException e) {
+            System.assert(
+                e.getMessage().contains('at least one field'),
+                e.getMessage()
+            );
+        }
+    }
+
+    @IsTest
+    static void saveEnabledObjectRejectsInactiveFieldsOnly() {
+        FieldHistoryConfigController.ConfigWrapper fieldRow = new FieldHistoryConfigController.ConfigWrapper();
+        fieldRow.objectApiName = 'Account';
+        fieldRow.fieldApiName = 'Fax';
+        fieldRow.active = false;
+        fieldRow.isObjectSentinel = false;
+
+        FieldHistoryConfigController.ConfigWrapper sentinel = new FieldHistoryConfigController.ConfigWrapper();
+        sentinel.objectApiName = 'Account';
+        sentinel.fieldApiName = FieldHistoryConfigProvider.OBJECT_SENTINEL_FIELD;
+        sentinel.objectEnabled = true;
+        sentinel.isObjectSentinel = true;
+
+        try {
+            FieldHistoryConfigController.saveConfigs(
+                JSON.serialize(new List<FieldHistoryConfigController.ConfigWrapper>{ fieldRow, sentinel })
+            );
+            System.assert(false, 'An inactive field does not satisfy audit trail');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('Account'), e.getMessage());
+        }
     }
 
     @IsTest
@@ -213,5 +351,25 @@ private class FieldHistoryConfigControllerTest {
 
         String sentinelDn = FieldHistoryConfigController.buildDeveloperName('Account', 'OBJECT');
         System.assertEquals('Account_OBJECT', sentinelDn, 'Sentinel developer name uses OBJECT suffix');
+    }
+
+    private class MetadataDeleteMock implements HttpCalloutMock {
+        Boolean succeed;
+
+        MetadataDeleteMock(Boolean succeed) {
+            this.succeed = succeed;
+        }
+
+        public HttpResponse respond(HttpRequest request) {
+            lastDeleteBody = request.getBody();
+            HttpResponse response = new HttpResponse();
+            response.setStatusCode(200);
+            response.setStatus('OK');
+            String result = succeed
+                ? '<success>true</success>'
+                : '<success>false</success><message>Cannot delete</message>';
+            response.setBody('<deleteMetadataResponse><result>' + result + '</result></deleteMetadataResponse>');
+            return response;
+        }
     }
 }

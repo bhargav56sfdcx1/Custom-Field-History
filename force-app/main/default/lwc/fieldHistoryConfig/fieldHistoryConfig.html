@@ -1,4 +1,6 @@
 <template>
+    <lightning-tabset>
+        <lightning-tab label="Field configuration">
     <lightning-card title="Custom Field History — Field Configuration" icon-name="standard:record_lookup">
         <lightning-button
             slot="actions"
@@ -29,8 +31,14 @@
                                 checked={objectEnabled}
                                 message-toggle-active="Enabled"
                                 message-toggle-inactive="Stopped"
+                                field-level-help="At least one active field is required while audit trail is enabled."
                                 onchange={handleObjectEnabledToggle}
                             ></lightning-input>
+                            <template if:true={showFieldRequiredMessage}>
+                                <p class="slds-text-color_error slds-var-m-top_xx-small">
+                                    Select at least one field before saving.
+                                </p>
+                            </template>
                         </template>
                     </lightning-layout-item>
                     <lightning-layout-item size="12" small-device-size="6" padding="around-small">
@@ -42,6 +50,11 @@
                             disabled={fieldSelectDisabled}
                             onchange={handleFieldChange}
                         ></lightning-combobox>
+                        <template if:true={hasStandardHistoryFields}>
+                            <p class="slds-text-body_small slds-text-color_weak slds-var-m-top_xx-small">
+                                Not listed. Salesforce field history is already on: {standardHistorySummary}
+                            </p>
+                        </template>
                     </lightning-layout-item>
 
                     <lightning-layout-item size="6" small-device-size="3" padding="around-small">
@@ -79,11 +92,8 @@
                     key-field="id"
                     data={configRows}
                     columns={columns}
-                    draft-values={draftValues}
                     hide-checkbox-column="true"
-                    oncellchange={handleCellChange}
                     onrowaction={handleRowAction}
-                    onsave={handleSave}
                 ></lightning-datatable>
             </template>
 
@@ -104,7 +114,40 @@
                 <template if:true={isSaving}>
                     <lightning-spinner alternative-text="Saving" size="small"></lightning-spinner>
                 </template>
+                <p class="deploy-note slds-text-body_small slds-var-m-top_x-small">* Changes will be saved clicking on "Save configuration" buttona and After deployment.</p>
             </div>
         </div>
     </lightning-card>
+        </lightning-tab>
+        <lightning-tab label="Big Object archive">
+            <c-field-history-archive-config></c-field-history-archive-config>
+        </lightning-tab>
+    </lightning-tabset>
+
+    <template if:true={isEditOpen}>
+        <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open" aria-modal="true" aria-labelledby="edit-field-heading">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header">
+                    <h2 id="edit-field-heading" class="slds-modal__title slds-hyphenate">{editTitle}</h2>
+                </header>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <lightning-input label="Object" value={editDraft.objectApiName} readonly></lightning-input>
+                    <lightning-input class="slds-var-m-top_small" label="Field" value={editDraft.fieldApiName} readonly></lightning-input>
+                    <lightning-input class="slds-var-m-top_small" label="Type" value={editDraft.fieldType} readonly></lightning-input>
+                    <div class="slds-var-m-top_medium">
+                        <lightning-input type="checkbox" name="trackOnCreate" label="Create" checked={editDraft.trackOnCreate} onchange={handleEditToggle}></lightning-input>
+                        <lightning-input type="checkbox" name="trackOnUpdate" label="Update" checked={editDraft.trackOnUpdate} onchange={handleEditToggle}></lightning-input>
+                        <lightning-input type="checkbox" name="trackOnDelete" label="Delete" checked={editDraft.trackOnDelete} onchange={handleEditToggle}></lightning-input>
+                        <lightning-input type="checkbox" name="trackOnUndelete" label="Undelete" checked={editDraft.trackOnUndelete} onchange={handleEditToggle}></lightning-input>
+                        <lightning-input class="slds-var-m-top_small" type="toggle" name="active" label="Active" checked={editDraft.active} message-toggle-active="Active" message-toggle-inactive="Inactive" onchange={handleEditToggle}></lightning-input>
+                    </div>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Cancel" onclick={handleEditCancel} disabled={isEditSaving}></lightning-button>
+                    <lightning-button class="slds-var-m-left_x-small" variant="brand" label="Save" onclick={handleEditSave} disabled={isEditSaving}></lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
 </template>

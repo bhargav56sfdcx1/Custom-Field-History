@@ -1,0 +1,136 @@
+<template>
+    <lightning-card title="Big Object archive" icon-name="standard:dataset">
+        <lightning-button
+            slot="actions"
+            label="Refresh"
+            icon-name="utility:refresh"
+            onclick={handleRefresh}
+        ></lightning-button>
+
+        <div class="slds-var-p-horizontal_medium slds-var-p-bottom_medium">
+            <template if:true={isLoading}>
+                <lightning-spinner alternative-text="Loading archive settings" size="small"></lightning-spinner>
+            </template>
+
+            <div class="slds-box slds-var-m-bottom_medium slds-theme_shade">
+                <p class="slds-text-title_caps slds-var-m-bottom_small">Archive job</p>
+                <p class="slds-text-body_small slds-var-m-bottom_small">
+                    Tracking an object for history does not archive it. Check Available for archive on each object.
+                    The Archive_Job record turns the batch on or off for every object.
+                </p>
+                <lightning-layout multiple-rows="true" vertical-align="end">
+                    <lightning-layout-item size="12" small-device-size="4" padding="around-small">
+                        <lightning-input
+                            type="toggle"
+                            label="Archive job"
+                            checked={jobEnabled}
+                            message-toggle-active="On"
+                            message-toggle-inactive="Off"
+                            onchange={handleJobToggle}
+                        ></lightning-input>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="4" padding="around-small">
+                        <lightning-input
+                            type="number"
+                            label="Retention days"
+                            value={retentionDays}
+                            min="1"
+                            max="3650"
+                            step="1"
+                            placeholder="7"
+                            field-level-help="The batch moves only history older than this many days into the Big Object. 7 is the default."
+                            onchange={handleRetentionChange}
+                        ></lightning-input>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="4" padding="around-small">
+                        <lightning-button
+                            variant="brand"
+                            label="Save archive settings"
+                            icon-name="utility:save"
+                            disabled={isSaving}
+                            onclick={handleSave}
+                        ></lightning-button>
+                    </lightning-layout-item>
+                </lightning-layout>
+            </div>
+
+            <p class="slds-text-title_caps slds-var-m-bottom_small">Objects available to the batch</p>
+            <template if:true={hasObjects}>
+                <lightning-datatable
+                    key-field="objectApiName"
+                    data={objects}
+                    columns={objectColumns}
+                    draft-values={draftValues}
+                    hide-checkbox-column
+                    oncellchange={handleCellChange}
+                ></lightning-datatable>
+            </template>
+            <template if:false={hasObjects}>
+                <p class="slds-text-body_regular slds-var-m-bottom_medium">
+                    No history objects are configured yet. Add fields on the Field configuration tab first.
+                </p>
+            </template>
+
+            <div class="slds-box slds-var-m-vertical_medium">
+                <p class="slds-text-title_caps slds-var-m-bottom_small">Schedule</p>
+                <template if:true={hasSchedule}>
+                    <dl class="slds-list_horizontal slds-wrap slds-var-m-bottom_small">
+                        <dt class="slds-item_label slds-text-color_weak slds-truncate" title="State">State</dt>
+                        <dd class="slds-item_detail slds-truncate">{schedule.state}</dd>
+                        <dt class="slds-item_label slds-text-color_weak slds-truncate" title="Next run">Next run</dt>
+                        <dd class="slds-item_detail slds-truncate">
+                            <lightning-formatted-date-time value={schedule.nextFireTime} year="numeric" month="short" day="2-digit" hour="2-digit" minute="2-digit"></lightning-formatted-date-time>
+                        </dd>
+                        <dt class="slds-item_label slds-text-color_weak slds-truncate" title="Previous run">Previous run</dt>
+                        <dd class="slds-item_detail slds-truncate">
+                            <template if:true={schedule.previousFireTime}>
+                                <lightning-formatted-date-time value={schedule.previousFireTime} year="numeric" month="short" day="2-digit" hour="2-digit" minute="2-digit"></lightning-formatted-date-time>
+                            </template>
+                            <template if:false={schedule.previousFireTime}>Not run yet</template>
+                        </dd>
+                        <dt class="slds-item_label slds-text-color_weak slds-truncate" title="Times triggered">Times triggered</dt>
+                        <dd class="slds-item_detail slds-truncate">{schedule.timesTriggered}</dd>
+                        <dt class="slds-item_label slds-text-color_weak slds-truncate" title="Cron">Cron</dt>
+                        <dd class="slds-item_detail slds-truncate">{schedule.cronExpression}</dd>
+                    </dl>
+                </template>
+                <template if:false={hasSchedule}>
+                    <p class="slds-var-m-bottom_small">The nightly archive is not scheduled. It runs at 02:00 when you start it.</p>
+                </template>
+                <lightning-button
+                    variant="brand"
+                    label="Start nightly job"
+                    icon-name="utility:play"
+                    disabled={startDisabled}
+                    onclick={handleStart}
+                ></lightning-button>
+                <lightning-button
+                    class="slds-var-m-left_small"
+                    label="Stop job"
+                    icon-name="utility:close"
+                    disabled={isWorking}
+                    onclick={handleStop}
+                ></lightning-button>
+                <p class="slds-text-body_small slds-var-m-top_x-small">
+                    Start uses the saved settings. Save first, then start. Stop aborts the schedule and any archive batch still running, and turns the job off.
+                </p>
+            </div>
+
+            <p class="slds-text-title_caps slds-var-m-bottom_x-small">Batch history</p>
+            <p class="slds-text-body_small slds-var-m-bottom_small">
+                Taken from Apex jobs. Batches processed is the platform count. Each batch holds up to 200 history rows.
+            </p>
+            <template if:true={hasRuns}>
+                <lightning-datatable
+                    key-field="jobId"
+                    data={runs}
+                    columns={runColumns}
+                    hide-checkbox-column
+                ></lightning-datatable>
+            </template>
+            <template if:false={hasRuns}>
+                <p class="slds-text-body_regular">No archive batch has run yet.</p>
+            </template>
+        </div>
+    </lightning-card>
+</template>

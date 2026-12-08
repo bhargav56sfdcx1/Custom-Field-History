@@ -16,6 +16,12 @@ public with sharing class FieldHistoryConfigProvider {
     public static final String OBJECT_SENTINEL_FIELD = '*';
 
     /**
+     * Reserved Object_API_Name__c on Field_History_Config__mdt. That one record
+     * turns the Big Object archive job on or off. It is not a tracked object.
+     */
+    public static final String ARCHIVE_JOB_OBJECT = 'Archive_Job';
+
+    /**
      * Read-only system fields from the Object Reference. They are maintained by
      * the platform on every save or view, so they are not offered for history.
      * https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/system_fields.htm
@@ -159,6 +165,9 @@ public with sharing class FieldHistoryConfigProvider {
             if (String.isBlank(cfg.Object_API_Name__c) || !isSentinel(cfg)) {
                 continue;
             }
+            if (cfg.Object_API_Name__c.equalsIgnoreCase(ARCHIVE_JOB_OBJECT)) {
+                continue;
+            }
             // Explicit false only — null/true leave the object enabled.
             if (cfg.Object_Enabled__c == false) {
                 disabled.add(cfg.Object_API_Name__c.toLowerCase());
@@ -171,6 +180,9 @@ public with sharing class FieldHistoryConfigProvider {
                 continue;
             }
             if (isSentinel(cfg) || cfg.Active__c != true) {
+                continue;
+            }
+            if (cfg.Object_API_Name__c.equalsIgnoreCase(ARCHIVE_JOB_OBJECT)) {
                 continue;
             }
             String key = cfg.Object_API_Name__c.toLowerCase();

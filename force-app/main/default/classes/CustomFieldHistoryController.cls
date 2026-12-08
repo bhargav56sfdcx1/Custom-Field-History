@@ -53,6 +53,7 @@ public with sharing class CustomFieldHistoryController {
     public class Filters {
         @AuraEnabled public String objectName { get; set; }
         @AuraEnabled public List<String> fieldNames { get; set; }
+        @AuraEnabled public String operation { get; set; }
         @AuraEnabled public String userSearch { get; set; }
         @AuraEnabled public String startDate { get; set; }
         @AuraEnabled public String endDate { get; set; }
@@ -145,6 +146,7 @@ public with sharing class CustomFieldHistoryController {
             // Bind variables referenced by the dynamic SOQL below.
             String objectName = String.isBlank(f.objectName) ? null : f.objectName;
             List<String> fieldNames = normalizeFieldNames(f.fieldNames);
+            String operation = normalizeOperation(f.operation);
             String userLike = String.isBlank(f.userSearch) ? null : '%' + f.userSearch.trim() + '%';
             Datetime startDt = parseStart(f.startDate);
             Datetime endDt = parseEnd(f.endDate);
@@ -166,6 +168,9 @@ public with sharing class CustomFieldHistoryController {
             }
             if (!fieldNames.isEmpty()) {
                 clauses.add('Field_Name__c IN :fieldNames');
+            }
+            if (operation != null) {
+                clauses.add('Operation__c = :operation');
             }
             if (userLike != null) {
                 clauses.add('Changed_By__r.Name LIKE :userLike');
@@ -255,6 +260,21 @@ public with sharing class CustomFieldHistoryController {
     // ---------------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------------
+    /** Create, Update, Delete, or Undelete. Anything else is ignored. */
+    private static String normalizeOperation(String operation) {
+        if (String.isBlank(operation)) {
+            return null;
+        }
+        String trimmed = operation.trim();
+        if (trimmed == FieldHistoryService.OP_CREATE
+            || trimmed == FieldHistoryService.OP_UPDATE
+            || trimmed == FieldHistoryService.OP_DELETE
+            || trimmed == FieldHistoryService.OP_UNDELETE) {
+            return trimmed;
+        }
+        return null;
+    }
+
     private static List<String> normalizeFieldNames(List<String> requested) {
         List<String> names = new List<String>();
         if (requested == null || requested.isEmpty()) {

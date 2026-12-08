@@ -4,6 +4,13 @@ import getAllHistory from '@salesforce/apex/CustomFieldHistoryController.getAllH
 
 const PAGE_SIZE = 50;
 const DEBOUNCE_MS = 400;
+const OPERATION_OPTIONS = [
+    { label: 'All operations', value: '' },
+    { label: 'Create', value: 'Create' },
+    { label: 'Update', value: 'Update' },
+    { label: 'Delete', value: 'Delete' },
+    { label: 'Undelete', value: 'Undelete' }
+];
 
 const COLUMNS = [
     { label: 'Object', fieldName: 'objectName', type: 'text', initialWidth: 140 },
@@ -43,11 +50,13 @@ const COLUMNS = [
 
 export default class FieldHistoryList extends LightningElement {
     columns = COLUMNS;
+    operationOptions = OPERATION_OPTIONS;
 
     @track rows = [];
     @track objectOptions = [];
 
     objectName = '';
+    operation = '';
     userSearch = '';
     startDate = null;
     endDate = null;
@@ -96,6 +105,11 @@ export default class FieldHistoryList extends LightningElement {
         this.applyFilters();
     }
 
+    handleOperationChange(event) {
+        this.operation = event.detail.value;
+        this.applyFilters();
+    }
+
     handleUserChange(event) {
         this.userSearch = event.target.value;
         this.debouncedApply();
@@ -113,6 +127,7 @@ export default class FieldHistoryList extends LightningElement {
 
     handleReset() {
         this.objectName = '';
+        this.operation = '';
         this.userSearch = '';
         this.startDate = null;
         this.endDate = null;
@@ -144,6 +159,7 @@ export default class FieldHistoryList extends LightningElement {
             const page = await getAllHistory({
                 filters: {
                     objectName: this.objectName,
+                    operation: this.operation,
                     userSearch: this.userSearch,
                     startDate: this.startDate,
                     endDate: this.endDate

@@ -35,10 +35,13 @@ public with sharing class FieldHistoryConfigController {
         @AuraEnabled public String label;
         @AuraEnabled public String value;
         @AuraEnabled public String type;
-        public FieldOption(String label, String value, String type) {
+        /** True when Salesforce field history already tracks this field. */
+        @AuraEnabled public Boolean standardHistory;
+        public FieldOption(String label, String value, String type, Boolean standardHistory) {
             this.label = label;
             this.value = value;
             this.type = type;
+            this.standardHistory = standardHistory;
         }
     }
 
@@ -54,6 +57,7 @@ public with sharing class FieldHistoryConfigController {
         @AuraEnabled public Boolean trackOnUndelete;
         @AuraEnabled public Boolean active;
         @AuraEnabled public Boolean objectEnabled;
+        @AuraEnabled public Boolean archiveEnabled;
         @AuraEnabled public Boolean isObjectSentinel;
     }
 
@@ -143,6 +147,7 @@ public with sharing class FieldHistoryConfigController {
             if (sot == null) {
                 throw new FieldHistoryException('Unknown object: ' + objectApiName);
             }
+            Set<String> standardHistory = standardHistoryFieldNames(objectApiName);
             for (Schema.SObjectField f : sot.getDescribe().fields.getMap().values()) {
                 Schema.DescribeFieldResult dfr = f.getDescribe();
                 if (!dfr.isAccessible()) {
@@ -163,7 +168,8 @@ public with sharing class FieldHistoryConfigController {
                 options.add(new FieldOption(
                     dfr.getLabel() + ' (' + dfr.getName() + ')',
                     dfr.getName(),
-                    String.valueOf(dfr.getType())
+                    String.valueOf(dfr.getType()),
+                    standardHistory.contains(dfr.getName().toLowerCase())
                 ));
             }
             options.sort(new FieldOptionComparator());
@@ -182,8 +188,8 @@ public with sharing class FieldHistoryConfigController {
         List<ConfigWrapper> wrappers = new List<ConfigWrapper>();
         for (Field_History_Config__mdt cfg : [
             SELECT DeveloperName, MasterLabel, Object_API_Name__c, Field_API_Name__c,
-                   Field_Type__c, Object_Enabled__c, Track_On_Create__c, Track_On_Update__c,
-                   Track_On_Delete__c, Track_On_Undelete__c, Active__c
+                   Field_Type__c, Object_Enabled__c, Archive_Enabled__c, Track_On_Create__c,
+                   Track_On_Update__c, Track_On_Delete__c, Track_On_Undelete__c, Active__c
             FROM Field_History_Config__mdt
             ORDER BY Object_API_Name__c, Field_API_Name__c
         ]) {
@@ -208,6 +214,8 @@ public with sharing class FieldHistoryConfigController {
             if (configs == null || configs.isEmpty()) {
                 throw new FieldHistoryException('No configuration rows were provided to save.');
             }
+            validateEnabledObjectsHaveAField(configs);
+            validateNotAlreadyInStandardHistory(configs);
 
             Metadata.DeployContainer container = new Metadata.DeployContainer();
             for (ConfigWrapper w : configs) {
@@ -222,6 +230,92 @@ public with sharing class FieldHistoryConfigController {
         } catch (Exception e) {
             throw newAuraException(e);
         }
+    }
+
+    /**
+     * Deletes one Field_History_Config__mdt record by its DeveloperName.
+     * Apex metadata deploy can create and update records, so deletion goes
+     * through the Metadata API deleteMetadata call.
+     */
+    @AuraEnabled
+    public static void deleteConfig(String developerName) {
+        try {
+            if (String.isBlank(developerName) || !Pattern.matches('[A-Za-z][A-Za-z0-9_]{0,39}', developerName.trim())) {
+                throw new FieldHistoryException('A saved field configuration is required to delete.');
+            }
+            String fullName = 'Field_History_Config.' + developerName.trim();
+            HttpRequest request = new HttpRequest();
+            request.setEndpoint(URL.getOrgDomainUrl().toExternalForm() + '/services/Soap/m/62.0');
+            request.setMethod('POST');
+            request.setHeader('Content-Type', 'text/xml; charset=UTF-8');
+            request.setHeader('SOAPAction', '""');
+            request.setTimeout(120000);
+            request.setBody(
+                '<?xml version="1.0" encoding="UTF-8"?>' +
+                '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:met="http://soap.sforce.com/2006/04/metadata">' +
+                '<soapenv:Header><met:SessionHeader><met:sessionId>' + xmlEscape(apiSessionId()) + '</met:sessionId></met:SessionHeader></soapenv:Header>' +
+                '<soapenv:Body><met:deleteMetadata><met:type>CustomMetadata</met:type>' +
+                '<met:fullNames>' + fullName + '</met:fullNames>' +
+                '</met:deleteMetadata></soapenv:Body></soapenv:Envelope>'
+            );
+            HttpResponse response = new Http().send(request);
+            String body = response.getBody() == null ? '' : response.getBody();
+            if (response.getStatusCode() != 200 || !body.contains('<success>true</success>')) {
+                throw new FieldHistoryException(metadataFault(body, response.getStatus()));
+            }
+        } catch (Exception e) {
+            throw newAuraException(e);
+        }
+    }
+
+    // Lightning UserInfo.getSessionId() is rejected by the Metadata API
+    // (INVALID_SESSION_ID). The Visualforce page returns an API session.
+    @TestVisible
+    private static String apiSessionId() {
+        if (Test.isRunningTest()) {
+            return UserInfo.getSessionId();
+        }
+        String content = Page.FieldHistoryApiSession.getContent().toString();
+        Integer start = content.indexOf('SESSION_START');
+        Integer endAt = content.indexOf('SESSION_END');
+        if (start < 0 || endAt <= start) {
+            throw new FieldHistoryException('The metadata delete could not get an API session.');
+        }
+        String sessionId = content.substring(start + 'SESSION_START'.length(), endAt).trim();
+        if (String.isBlank(sessionId)) {
+            throw new FieldHistoryException('The metadata delete could not get an API session.');
+        }
+        return sessionId;
+    }
+
+    private static String xmlEscape(String value) {
+        if (value == null) {
+            return '';
+        }
+        return value.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;');
+    }
+
+    private static String metadataFault(String body, String status) {
+        String message = xmlValue(body, 'faultstring');
+        if (String.isBlank(message)) {
+            message = xmlValue(body, 'message');
+        }
+        if (String.isBlank(message)) {
+            message = 'The metadata record could not be deleted. ' + status;
+        }
+        return message;
+    }
+
+    private static String xmlValue(String body, String tag) {
+        String open = '<' + tag + '>';
+        String close = '</' + tag + '>';
+        Integer start = body == null ? -1 : body.indexOf(open);
+        if (start < 0) {
+            return null;
+        }
+        start += open.length();
+        Integer endAt = body.indexOf(close, start);
+        return endAt < 0 ? null : body.substring(start, endAt);
     }
 
     // ---------------------------------------------------------------------
@@ -304,6 +398,7 @@ public with sharing class FieldHistoryConfigController {
         w.trackOnUndelete = cfg.Track_On_Undelete__c;
         w.active = cfg.Active__c;
         w.objectEnabled = cfg.Object_Enabled__c != false;
+        w.archiveEnabled = cfg.Archive_Enabled__c == true;
         w.isObjectSentinel = FieldHistoryConfigProvider.isSentinel(cfg);
         return w;
     }
@@ -320,6 +415,12 @@ public with sharing class FieldHistoryConfigController {
         if (!sentinel && isLongTextField(w.objectApiName, w.fieldApiName)) {
             throw new FieldHistoryException(
                 w.objectApiName + '.' + w.fieldApiName + ' is a long text field and cannot be tracked.'
+            );
+        }
+        if (!sentinel && w.active != false && isStandardHistoryEnabled(w.objectApiName, w.fieldApiName)) {
+            throw new FieldHistoryException(
+                w.objectApiName + '.' + w.fieldApiName +
+                ' is already tracked by Salesforce field history. Turn that off before adding it to the custom audit trail.'
             );
         }
         if (!sentinel && FieldHistoryConfigProvider.isSystemField(w.fieldApiName)) {
@@ -357,6 +458,9 @@ public with sharing class FieldHistoryConfigController {
             cm.values.add(field('Field_Type__c', w.fieldType));
         }
         cm.values.add(field('Object_Enabled__c', sentinel ? boolOrTrue(w.objectEnabled) : true));
+        if (sentinel) {
+            cm.values.add(field('Archive_Enabled__c', w.archiveEnabled == true));
+        }
         cm.values.add(field('Track_On_Create__c', sentinel ? false : boolOrTrue(w.trackOnCreate)));
         cm.values.add(field('Track_On_Update__c', sentinel ? false : boolOrTrue(w.trackOnUpdate)));
         cm.values.add(field('Track_On_Delete__c', sentinel ? false : boolOrTrue(w.trackOnDelete)));
@@ -374,6 +478,110 @@ public with sharing class FieldHistoryConfigController {
 
     private static Boolean boolOrTrue(Boolean value) {
         return value == null ? true : value;
+    }
+
+    /**
+     * A field already written to AccountHistory, ContactHistory, or the object's
+     * standard history object should not also be stored on Custom_Field_History__c.
+     */
+    private static Map<String, Set<String>> standardHistoryCache = new Map<String, Set<String>>();
+
+    @TestVisible
+    private static Boolean isStandardHistoryEnabled(String objectApiName, String fieldApiName) {
+        if (String.isBlank(objectApiName) || String.isBlank(fieldApiName)) {
+            return false;
+        }
+        return standardHistoryFieldNames(objectApiName).contains(fieldApiName.trim().toLowerCase());
+    }
+
+    /** Field API names, lowercased, that Salesforce already writes to the object's history. */
+    private static Set<String> standardHistoryFieldNames(String objectApiName) {
+        String key = objectApiName.trim().toLowerCase();
+        if (standardHistoryCache.containsKey(key)) {
+            return standardHistoryCache.get(key);
+        }
+        Set<String> names = new Set<String>();
+        for (FieldDefinition field : [
+            SELECT QualifiedApiName, IsFieldHistoryTracked
+            FROM FieldDefinition
+            WHERE EntityDefinition.QualifiedApiName = :objectApiName
+        ]) {
+            if (field.IsFieldHistoryTracked != true || String.isBlank(field.QualifiedApiName)) {
+                continue;
+            }
+            String apiName = field.QualifiedApiName.trim();
+            names.add(apiName.toLowerCase());
+            if (apiName.contains('.')) {
+                names.add(apiName.substringAfterLast('.').toLowerCase());
+            }
+        }
+        standardHistoryCache.put(key, names);
+        return names;
+    }
+
+    private static void validateNotAlreadyInStandardHistory(List<ConfigWrapper> configs) {
+        List<String> blocked = new List<String>();
+        for (ConfigWrapper w : configs) {
+            if (w == null || w.active == false || String.isBlank(w.objectApiName) || String.isBlank(w.fieldApiName)) {
+                continue;
+            }
+            if (w.isObjectSentinel == true || FieldHistoryConfigProvider.isSentinelField(w.fieldApiName)) {
+                continue;
+            }
+            if (isStandardHistoryEnabled(w.objectApiName, w.fieldApiName)) {
+                blocked.add(w.objectApiName.trim() + '.' + w.fieldApiName.trim());
+            }
+        }
+        if (blocked.isEmpty()) {
+            return;
+        }
+        blocked.sort();
+        throw new FieldHistoryException(
+            'Salesforce field history is already enabled for ' + String.join(blocked, ', ') +
+            '. Remove those fields from the custom audit trail.'
+        );
+    }
+
+    /**
+     * An enabled object sentinel captures nothing unless at least one field row is active.
+     * A stopped object may be saved with no fields.
+     */
+    private static void validateEnabledObjectsHaveAField(List<ConfigWrapper> configs) {
+        Map<String, String> enabledNames = new Map<String, String>();
+        Set<String> withActiveField = new Set<String>();
+        for (ConfigWrapper w : configs) {
+            if (w == null || String.isBlank(w.objectApiName)) {
+                continue;
+            }
+            if (w.objectApiName.equalsIgnoreCase(FieldHistoryConfigProvider.ARCHIVE_JOB_OBJECT)) {
+                continue;
+            }
+            String key = w.objectApiName.trim().toLowerCase();
+            Boolean sentinel = w.isObjectSentinel == true
+                || FieldHistoryConfigProvider.isSentinelField(w.fieldApiName);
+            if (sentinel) {
+                if (w.objectEnabled != false) {
+                    enabledNames.put(key, w.objectApiName.trim());
+                }
+            } else if (w.active != false && String.isNotBlank(w.fieldApiName)) {
+                withActiveField.add(key);
+            }
+        }
+
+        List<String> missing = new List<String>();
+        for (String key : enabledNames.keySet()) {
+            if (!withActiveField.contains(key)) {
+                missing.add(enabledNames.get(key));
+            }
+        }
+        if (missing.isEmpty()) {
+            return;
+        }
+        missing.sort();
+        throw new FieldHistoryException(
+            'Audit trail is enabled for ' + String.join(missing, ', ') +
+            '. Select at least one field before saving.'
+        );
     }
 
     /** Builds a valid, deterministic CMDT DeveloperName from object + field. */

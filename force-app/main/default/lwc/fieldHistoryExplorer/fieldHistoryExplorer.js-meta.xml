@@ -3,7 +3,7 @@
     <apiVersion>62.0</apiVersion>
     <isExposed>true</isExposed>
     <masterLabel>Field History Explorer</masterLabel>
-    <description>Browse all Custom Field History with object, user and date filters and lazy-loaded paging for large volumes.</description>
+    <description>Browse live Custom Field History and the archived big-object history, with object, user, and date filters.</description>
     <targets>
         <target>lightning__AppPage</target>
         <target>lightning__HomePage</target>

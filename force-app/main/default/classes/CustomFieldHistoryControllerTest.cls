@@ -219,6 +219,21 @@ private class CustomFieldHistoryControllerTest {
     }
 
     @IsTest
+    static void allHistoryHonorsOperationFilter() {
+        seed();
+        CustomFieldHistoryController.Filters f = new CustomFieldHistoryController.Filters();
+        f.operation = 'Create';
+        Test.startTest();
+        CustomFieldHistoryController.HistoryPage page =
+            CustomFieldHistoryController.getAllHistory(f, 50, null);
+        Test.stopTest();
+        System.assertEquals(2, page.totalCount, 'Only the two Contact creates match');
+        for (CustomFieldHistoryController.HistoryRow r : page.rows) {
+            System.assertEquals('Create', r.operation);
+        }
+    }
+
+    @IsTest
     static void emptyResultIsSafe() {
         CustomFieldHistoryController.Filters f = new CustomFieldHistoryController.Filters();
         f.objectName = 'Lead';

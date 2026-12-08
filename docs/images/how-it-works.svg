@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="220" viewBox="0 0 960 220" role="img" aria-labelledby="title desc">
+  <title id="title">How a save becomes an audit row</title>
+  <desc id="desc">A record save calls the object trigger, which publishes one platform event. A separate transaction writes Custom Field History, and a nightly batch copies older rows into the Big Object.</desc>
+  <rect width="960" height="220" fill="#f4f6f9"/>
+  <g font-family="Salesforce Sans, Arial, sans-serif" font-size="13" fill="#181818">
+    <g>
+      <rect x="16" y="48" width="140" height="88" rx="8" fill="#ffffff" stroke="#0b5cab" stroke-width="2"/>
+      <text x="86" y="78" text-anchor="middle" font-weight="700">Record save</text>
+      <text x="86" y="98" text-anchor="middle" fill="#444">Create, update,</text>
+      <text x="86" y="114" text-anchor="middle" fill="#444">delete, undelete</text>
+    </g>
+    <g>
+      <rect x="196" y="48" width="150" height="88" rx="8" fill="#ffffff" stroke="#0b5cab" stroke-width="2"/>
+      <text x="271" y="78" text-anchor="middle" font-weight="700">Object trigger</text>
+      <text x="271" y="98" text-anchor="middle" fill="#444">One line calls</text>
+      <text x="271" y="114" text-anchor="middle" fill="#444">FieldHistoryService</text>
+    </g>
+    <g>
+      <rect x="386" y="48" width="160" height="88" rx="8" fill="#eaf3fb" stroke="#0b5cab" stroke-width="2"/>
+      <text x="466" y="78" text-anchor="middle" font-weight="700">One platform event</text>
+      <text x="466" y="98" text-anchor="middle" fill="#444">Whole batch, after</text>
+      <text x="466" y="114" text-anchor="middle" fill="#444">the save commits</text>
+    </g>
+    <g>
+      <rect x="586" y="48" width="170" height="88" rx="8" fill="#ffffff" stroke="#0b5cab" stroke-width="2"/>
+      <text x="671" y="78" text-anchor="middle" font-weight="700">Custom Field History</text>
+      <text x="671" y="98" text-anchor="middle" fill="#444">One row per field</text>
+      <text x="671" y="114" text-anchor="middle" fill="#444">in a new transaction</text>
+    </g>
+    <g>
+      <rect x="796" y="48" width="148" height="88" rx="8" fill="#ffffff" stroke="#0b5cab" stroke-width="2"/>
+      <text x="870" y="78" text-anchor="middle" font-weight="700">Big Object</text>
+      <text x="870" y="98" text-anchor="middle" fill="#444">Nightly copy of</text>
+      <text x="870" y="114" text-anchor="middle" fill="#444">older rows</text>
+    </g>
+    <path d="M156 92 H196" stroke="#0b5cab" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M346 92 H386" stroke="#0b5cab" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M546 92 H586" stroke="#0b5cab" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M756 92 H796" stroke="#0b5cab" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="480" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#0b5cab">The user's save ends at the event. The audit write happens after.</text>
+    <text x="480" y="180" text-anchor="middle" fill="#444">A rolled-back save publishes nothing. A repeated event is skipped by its EventUuid receipt.</text>
+    <text x="480" y="200" text-anchor="middle" fill="#444">Rows that fail to insert are written to Field History Log. The rest of the batch still saves.</text>
+  </g>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#0b5cab"/>
+    </marker>
+  </defs>
+</svg>

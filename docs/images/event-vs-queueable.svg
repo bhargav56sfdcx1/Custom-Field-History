@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-labelledby="title desc">
+  <title id="title">Platform event and Queueable side by side</title>
+  <desc id="desc">Both move the audit write out of the save. The platform event path keeps old and new values on the event, uses event delivery capacity, and ignores a repeated EventUuid. A Queueable would share the async Apex queue and would still need the old values passed in.</desc>
+  <rect width="960" height="420" fill="#f4f6f9"/>
+  <text x="480" y="32" text-anchor="middle" font-family="Salesforce Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#0b5cab">Same hand-off, different pipe</text>
+  <g font-family="Salesforce Sans, Arial, sans-serif" font-size="13" fill="#181818">
+    <rect x="24" y="52" width="440" height="340" rx="10" fill="#ffffff" stroke="#0b5cab" stroke-width="2"/>
+    <rect x="24" y="52" width="440" height="40" rx="10" fill="#0b5cab"/>
+    <rect x="24" y="76" width="440" height="16" fill="#0b5cab"/>
+    <text x="244" y="78" text-anchor="middle" fill="#ffffff" font-weight="700">Platform event  what this tool uses</text>
+    <text x="44" y="118">" One event for the whole trigger batch</text>
+    <text x="44" y="144">" Old and new values travel in Changes__c</text>
+    <text x="44" y="170">" Delivered only after the save commits</text>
+    <text x="44" y="196">" Subscriber has its own governor limits</text>
+    <text x="44" y="222">" Uses event delivery allocation</text>
+    <text x="44" y="248">" A redelivery has the same EventUuid</text>
+    <text x="44" y="274">" Receipt row skips that second delivery</text>
+    <text x="44" y="300">" Replay window is about 24 hours</text>
+    <text x="44" y="326">" Subscriber runs as Automated Process</text>
+    <text x="44" y="352">" Changed By is copied onto the event</text>
+    <text x="44" y="378" fill="#444">Payload splits only if JSON would exceed the field</text>
+
+    <rect x="496" y="52" width="440" height="340" rx="10" fill="#ffffff" stroke="#706e6b" stroke-width="2"/>
+    <rect x="496" y="52" width="440" height="40" rx="10" fill="#706e6b"/>
+    <rect x="496" y="76" width="440" height="16" fill="#706e6b"/>
+    <text x="716" y="78" text-anchor="middle" fill="#ffffff" font-weight="700">Queueable  the alternative we did not use</text>
+    <text x="516" y="118">" One job can also cover the whole batch</text>
+    <text x="516" y="144">" Old values must be passed in job state</text>
+    <text x="516" y="170">" A rolled-back save enqueues nothing</text>
+    <text x="516" y="196">" The job also has its own limits</text>
+    <text x="516" y="222">" Shares the flex queue and async Apex</text>
+    <text x="516" y="248">" A failed job retries the whole job</text>
+    <text x="516" y="274">" A partial insert can duplicate on retry</text>
+    <text x="516" y="300">" A job that exhausts retries is gone</text>
+    <text x="516" y="326">" The job runs as the user who saved</text>
+    <text x="516" y="352">" Changed By would be that user</text>
+    <text x="516" y="378" fill="#444">Busy saves compete with every other async job</text>
+  </g>
+</svg>

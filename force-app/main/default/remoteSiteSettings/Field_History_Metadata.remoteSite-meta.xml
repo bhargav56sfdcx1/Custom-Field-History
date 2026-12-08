@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RemoteSiteSetting xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Lets the field history config page delete Field_History_Config__mdt records through the Metadata API.</description>
+    <disableProtocolSecurity>false</disableProtocolSecurity>
+    <isActive>true</isActive>
+    <url>https://orgfarm-1dc41ccba2-dev-ed.develop.my.salesforce.com</url>
+</RemoteSiteSetting>

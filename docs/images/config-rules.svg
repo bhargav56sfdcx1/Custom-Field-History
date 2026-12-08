@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="460" viewBox="0 0 960 460" role="img" aria-labelledby="title desc">
+  <title id="title">Explicit and implicit configuration rules</title>
+  <desc id="desc">Explicit rules are metadata an admin sets. Implicit rules are applied when that metadata is absent or when a field is not eligible.</desc>
+  <rect width="960" height="460" fill="#f4f6f9"/>
+  <text x="480" y="32" text-anchor="middle" font-family="Salesforce Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#0b5cab">What is stated, and what the tool assumes</text>
+  <g font-family="Salesforce Sans, Arial, sans-serif" font-size="13" fill="#181818">
+    <rect x="24" y="52" width="448" height="384" rx="10" fill="#ffffff" stroke="#0b5cab" stroke-width="2"/>
+    <rect x="24" y="52" width="448" height="36" rx="10" fill="#0b5cab"/>
+    <rect x="24" y="74" width="448" height="14" fill="#0b5cab"/>
+    <text x="248" y="76" text-anchor="middle" fill="#ffffff" font-weight="700">Explicit  an admin or a metadata row says so</text>
+    <text x="44" y="116">Include row for a standard object</text>
+    <text x="44" y="136" fill="#444">Account, Contact, Lead, Opportunity, Case, Task ship included</text>
+    <text x="44" y="166">Exclude row removes an object from the picker</text>
+    <text x="44" y="196">Field row: object, field, four operations, Active</text>
+    <text x="44" y="226">Object sentinel (*) turns the whole object off</text>
+    <text x="44" y="256">Archive Enabled lives on that same sentinel</text>
+    <text x="44" y="286">A field already in Salesforce history cannot be Active</text>
+    <text x="44" y="316">Inactive is allowed, so the row can be removed</text>
+    <text x="44" y="346">Edit keeps object and field read-only</text>
+    <text x="44" y="376">Delete removes the Field_History_Config__mdt record</text>
+    <text x="44" y="406" fill="#444">Save deploys metadata. It is live after that deploy.</text>
+
+    <rect x="488" y="52" width="448" height="384" rx="10" fill="#ffffff" stroke="#2e844a" stroke-width="2"/>
+    <rect x="488" y="52" width="448" height="36" rx="10" fill="#2e844a"/>
+    <rect x="488" y="74" width="448" height="14" fill="#2e844a"/>
+    <text x="712" y="76" text-anchor="middle" fill="#ffffff" font-weight="700">Implicit  applied when nobody set the row</text>
+    <text x="508" y="116">Custom objects appear with no Include row</text>
+    <text x="508" y="146">No sentinel means the object stays enabled</text>
+    <text x="508" y="176">A new checkbox left blank is saved as selected</text>
+    <text x="508" y="206">A blank Active value is saved as Active</text>
+    <text x="508" y="236">An enabled object needs one active field</text>
+    <text x="508" y="266">A stopped object may be saved with no fields</text>
+    <text x="508" y="296">Long text, rich text, and system fields are omitted</text>
+    <text x="508" y="326">History, feed, share, metadata, event, big object omitted</text>
+    <text x="508" y="356">Custom settings and read-only objects are omitted</text>
+    <text x="508" y="386">* is reserved for the object switch, never a field</text>
+    <text x="508" y="416" fill="#444">Capture still needs a trigger on that object</text>
+  </g>
+</svg>

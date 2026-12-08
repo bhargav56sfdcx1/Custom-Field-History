@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-labelledby="title desc">
+  <title id="title">Field History Explorer screen layout</title>
+  <desc id="desc">Layout of Field History Explorer with a Field History tab and an Archive tab, filters for object, operation, user, and dates, and a results table.</desc>
+  <rect width="960" height="420" fill="#f3f3f3"/>
+  <rect width="960" height="44" fill="#0b5cab"/>
+  <text x="20" y="28" fill="#ffffff" font-family="Salesforce Sans, Arial, sans-serif" font-size="16" font-weight="700">Field History Explorer</text>
+  <g font-family="Salesforce Sans, Arial, sans-serif" font-size="13" fill="#181818">
+    <rect x="24" y="64" width="912" height="332" rx="6" fill="#ffffff" stroke="#dddbda"/>
+    <text x="44" y="96" font-weight="700" fill="#0b5cab">Field History</text>
+    <text x="170" y="96" fill="#706e6b">Archive</text>
+    <line x1="44" y1="106" x2="130" y2="106" stroke="#0b5cab" stroke-width="3"/>
+    <text x="44" y="140" font-size="15" font-weight="700">Field History Explorer</text>
+    <rect x="44" y="160" width="160" height="28" rx="4" fill="#fff" stroke="#dddbda"/>
+    <text x="54" y="178" fill="#706e6b">Object</text>
+    <rect x="216" y="160" width="160" height="28" rx="4" fill="#fff" stroke="#dddbda"/>
+    <text x="226" y="178" fill="#706e6b">Operation</text>
+    <rect x="388" y="160" width="180" height="28" rx="4" fill="#fff" stroke="#dddbda"/>
+    <text x="398" y="178" fill="#706e6b">Changed By</text>
+    <rect x="580" y="160" width="140" height="28" rx="4" fill="#fff" stroke="#dddbda"/>
+    <text x="590" y="178" fill="#706e6b">From</text>
+    <rect x="732" y="160" width="140" height="28" rx="4" fill="#fff" stroke="#dddbda"/>
+    <text x="742" y="178" fill="#706e6b">To</text>
+    <rect x="44" y="208" width="872" height="28" fill="#f3f3f3" stroke="#dddbda"/>
+    <text x="56" y="226" font-size="12" font-weight="700">When</text>
+    <text x="180" y="226" font-size="12" font-weight="700">Object</text>
+    <text x="280" y="226" font-size="12" font-weight="700">Field</text>
+    <text x="380" y="226" font-size="12" font-weight="700">Operation</text>
+    <text x="490" y="226" font-size="12" font-weight="700">Old value</text>
+    <text x="640" y="226" font-size="12" font-weight="700">New value</text>
+    <text x="790" y="226" font-size="12" font-weight="700">Changed by</text>
+    <text x="56" y="264">8 Dec 06:45</text>
+    <text x="180" y="264">Account</text>
+    <text x="280" y="264">Name</text>
+    <text x="380" y="264">Update</text>
+    <text x="490" y="264">Silver Finch Goods</text>
+    <text x="640" y="264">Revised Silver Finch&</text>
+    <text x="790" y="264">You</text>
+    <text x="56" y="296">8 Dec 06:45</text>
+    <text x="180" y="296">Contact</text>
+    <text x="280" y="296">Email</text>
+    <text x="380" y="296">Update</text>
+    <text x="490" y="296">priya.shah&</text>
+    <text x="640" y="296">revised.0@audit.example</text>
+    <text x="790" y="296">You</text>
+    <text x="44" y="360" fill="#444">The Archive tab on this page is the same big-object list as the Field History Archive app tab.</text>
+  </g>
+</svg>

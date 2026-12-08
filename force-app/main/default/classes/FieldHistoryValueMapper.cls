@@ -221,14 +221,31 @@ public with sharing class FieldHistoryValueMapper {
         dest.New_Currency_Value__c = src.New_Currency_Value__c;
         dest.Old_Picklist_Value__c = src.Old_Picklist_Value__c;
         dest.New_Picklist_Value__c = src.New_Picklist_Value__c;
-        dest.Old_Date_Value__c = toDateTime(src.Old_Date_Value__c);
-        dest.New_Date_Value__c = toDateTime(src.New_Date_Value__c);
+        dest.Old_Date_Value__c = dateForArchive(src.Old_Date_Value__c);
+        dest.New_Date_Value__c = dateForArchive(src.New_Date_Value__c);
         dest.Old_DateTime_Value__c = src.Old_DateTime_Value__c;
         dest.New_DateTime_Value__c = src.New_DateTime_Value__c;
         dest.Old_Reference_Value__c = src.Old_Reference_Value__c;
         dest.New_Reference_Value__c = src.New_Reference_Value__c;
-        dest.Old_Boolean_Value__c = booleanText(src, src.Old_Boolean_Value__c, src.Operation__c == 'Create' || src.Operation__c == 'Undelete');
-        dest.New_Boolean_Value__c = booleanText(src, src.New_Boolean_Value__c, src.Operation__c == 'Delete');
+        dest.Old_Boolean_Value__c = booleanForArchive(
+            src, src.Old_Boolean_Value__c, src.Operation__c == 'Create' || src.Operation__c == 'Undelete'
+        );
+        dest.New_Boolean_Value__c = booleanForArchive(
+            src, src.New_Boolean_Value__c, src.Operation__c == 'Delete'
+        );
+    }
+
+    /** Big Object has no Date type, so a date is stored as midnight date/time. */
+    public static Datetime dateForArchive(Date value) {
+        return toDateTime(value);
+    }
+
+    /**
+     * Big Object has no Checkbox type. The true/false text is kept for a real
+     * checkbox change and left blank when that side has no user-entered value.
+     */
+    public static String booleanForArchive(Custom_Field_History__c src, Boolean value, Boolean hidden) {
+        return booleanText(src, value, hidden);
     }
 
     private static Datetime toDateTime(Date value) {

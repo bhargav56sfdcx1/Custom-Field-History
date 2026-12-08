@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Archive_Enabled__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>On an object sentinel row, true means that object's history rows are eligible for the Big Object archive batch.</description>
+    <externalId>false</externalId>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Archive Enabled</label>
+    <type>Checkbox</type>
+</CustomField>

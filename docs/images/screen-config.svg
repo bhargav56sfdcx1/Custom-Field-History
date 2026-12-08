@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
+  <title id="title">Field History Configuration screen layout</title>
+  <desc id="desc">Layout of the Field History Configuration tab: object and field pickers, operation checkboxes, a status column, edit and delete icons, and the save note under the button.</desc>
+  <rect width="960" height="520" fill="#f3f3f3"/>
+  <rect width="960" height="44" fill="#0b5cab"/>
+  <text x="20" y="28" fill="#ffffff" font-family="Salesforce Sans, Arial, sans-serif" font-size="16" font-weight="700">Custom Field History</text>
+  <text x="250" y="28" fill="#d8e6f5" font-family="Salesforce Sans, Arial, sans-serif" font-size="13">Field History Configuration</text>
+  <text x="460" y="28" fill="#9fc2e8" font-family="Salesforce Sans, Arial, sans-serif" font-size="13">Field History Explorer</text>
+  <text x="660" y="28" fill="#9fc2e8" font-family="Salesforce Sans, Arial, sans-serif" font-size="13">Field History</text>
+  <text x="790" y="28" fill="#9fc2e8" font-family="Salesforce Sans, Arial, sans-serif" font-size="13">Archive</text>
+  <g font-family="Salesforce Sans, Arial, sans-serif" font-size="13" fill="#181818">
+    <rect x="24" y="64" width="912" height="432" rx="6" fill="#ffffff" stroke="#dddbda"/>
+    <text x="44" y="96" font-weight="700" fill="#0b5cab">Field configuration</text>
+    <text x="190" y="96" fill="#706e6b">Big Object archive</text>
+    <line x1="44" y1="106" x2="160" y2="106" stroke="#0b5cab" stroke-width="3"/>
+    <text x="44" y="136" font-size="15" font-weight="700">Custom Field History  Field Configuration</text>
+    <rect x="44" y="152" width="872" height="128" rx="4" fill="#f3f3f3"/>
+    <text x="60" y="176" font-size="11" fill="#706e6b" font-weight="700">ADD A FIELD TO TRACK</text>
+    <rect x="60" y="188" width="280" height="28" rx="4" fill="#fff" stroke="#dddbda"/>
+    <text x="70" y="206" fill="#706e6b">Object</text>
+    <rect x="360" y="188" width="280" height="28" rx="4" fill="#fff" stroke="#dddbda"/>
+    <text x="370" y="206" fill="#706e6b">Field</text>
+    <text x="660" y="206">Create  Update  Delete  Undelete</text>
+    <rect x="60" y="232" width="120" height="28" rx="4" fill="#0176d3"/>
+    <text x="78" y="250" fill="#fff">Add to list</text>
+    <rect x="44" y="296" width="872" height="28" fill="#f3f3f3" stroke="#dddbda"/>
+    <text x="56" y="314" font-size="12" font-weight="700">Object</text>
+    <text x="160" y="314" font-size="12" font-weight="700">Field</text>
+    <text x="280" y="314" font-size="12" font-weight="700">Type</text>
+    <text x="380" y="314" font-size="12" font-weight="700">Create</text>
+    <text x="460" y="314" font-size="12" font-weight="700">Update</text>
+    <text x="540" y="314" font-size="12" font-weight="700">Delete</text>
+    <text x="620" y="314" font-size="12" font-weight="700">Undelete</text>
+    <text x="720" y="314" font-size="12" font-weight="700">Status</text>
+    <text x="820" y="314" font-size="12" font-weight="700">Edit  Delete</text>
+    <text x="56" y="348">Account</text>
+    <text x="160" y="348">Name</text>
+    <text x="280" y="348">STRING</text>
+    <text x="390" y="348"></text>
+    <text x="470" y="348"></text>
+    <text x="550" y="348"></text>
+    <text x="640" y="348"></text>
+    <text x="720" y="348" fill="#2e844a" font-weight="700">Active</text>
+    <text x="820" y="348" fill="#0b5cab">    =Ñ</text>
+    <line x1="44" y1="364" x2="916" y2="364" stroke="#f3f3f3"/>
+    <text x="56" y="388">Contact</text>
+    <text x="160" y="388">Title</text>
+    <text x="280" y="388">STRING</text>
+    <text x="390" y="388"></text>
+    <text x="470" y="388"></text>
+    <text x="550" y="388"></text>
+    <text x="640" y="388"></text>
+    <text x="720" y="388" fill="#ba0517" font-weight="700">Inactive</text>
+    <text x="820" y="388" fill="#0b5cab">    =Ñ</text>
+    <rect x="760" y="420" width="156" height="30" rx="4" fill="#0176d3"/>
+    <text x="778" y="440" fill="#fff">Save configuration</text>
+    <text x="620" y="472" fill="#0176d3" font-size="12">* Changes will be saved after deployment.</text>
+  </g>
+</svg>
