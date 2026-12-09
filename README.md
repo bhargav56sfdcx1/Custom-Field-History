@@ -1,6 +1,8 @@
 # Custom Field History
 
-This tool keeps a readable Audit trail of field changes on Salesforce records. It covers more fields than Salesforce’s built-in history, and it includes deletes and restores.
+A new solution for Salesforce audit trails and Salesforce field history. The design uses one platform event for each save, so the audit trail is written after the record is saved.
+
+This tool keeps a readable audit trail of field changes on Salesforce records. It covers more fields than Salesforce’s built-in field history, and it includes deletes and restores.
 
 
 **Salesforce architects and leads** can understand the design and details in this section  [Technical details](#technical-details) for the objects, the message design, steps to deploy in your org, and the rules the code enforces.
