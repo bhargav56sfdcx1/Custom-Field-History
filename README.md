@@ -169,7 +169,8 @@ The History tab on Account, Contact, to view the Custom field field histroy ,  d
 
 ## About me
 
-I built this package for Salesforce orgs that have outgrown standard field history. I wanted a Audit Trail an admin can turn on per field and also easy to setup and have a option to clear storage. For any profression help to configirure the tool in your org please feel free to reachout to me @ bhargav56.sfdcx1@gmail.com
+I built this package for Salesforce orgs that have outgrown standard field history. This is a scalable solution easy to configiure and use and has a option to move to old records to big object to save on storage ,Hope this is helpful to you !
+For any profression support to configirure the tool in your org please feel free to reachout @ bhargav56.sfdcx1@gmail.com
 
 The license is MIT. See [LICENSE](LICENSE).
 
