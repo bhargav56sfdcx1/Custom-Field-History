@@ -26,10 +26,6 @@ Salesforce already has field history. It is not enough for a team that needs a f
       <td>A deleted record, or a record brought back from the recycle bin, has no field-level trail.</td>
     </tr>
     <tr>
-      <td>Kept for about 18–24 months</td>
-      <td>Older history disappears.</td>
-    </tr>
-    <tr>
       <td>Written while the user is still waiting for the save</td>
       <td>Tracking more fields makes the save slower. A failure in the log can fail the save the user wanted.</td>
     </tr>
