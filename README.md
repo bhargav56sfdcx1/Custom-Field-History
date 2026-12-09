@@ -127,10 +127,10 @@ Two apps hold the new screens. Use them on a desktop browser.
 
 In the current org:
 
-- [Field History Configuration](lightning/n/Custom_Field_History_Config)
-- [Field History Explorer](lightning/n/Field_History_Explorer)
-- [Field History](lightning/n/Field_History_List)
-- [Field History Archive](lightning/n/Field_History_Archive)
+- Field History Configuration > lightning/n/Custom_Field_History_Config
+- Field History Explorer > lightning/n/Field_History_Explorer
+- Field History > lightning/n/Field_History_List
+- Field History Archive > lightning/n/Field_History_Archive
 
 The History tab on Account, Contact, to view the Custom field field histroy ,  drop on the page the componet named **Record History**.
 
@@ -211,60 +211,7 @@ sequenceDiagram
 
 The event subscriber runs as Automated Process. `Changed_By__c` is copied onto the event in the triggering transaction so the history row still names the user who saved.
 
-### Platform event instead of a Queueable
 
-Both leave the insert outside the user transaction, and both are discarded if that transaction rolls back. The event is the pipe this design uses because the old value must be snapshotted in the trigger, a redelivery must be idempotent, and the volume must stay off the async Apex flex queue.
-
-![Platform event path compared with a Queueable](docs/images/event-vs-queueable.svg)
-
-<table>
-  <thead>
-    <tr>
-      <th></th>
-      <th>Platform event</th>
-      <th>Queueable</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Work in the user transaction</td>
-      <td>Build one JSON payload and publish it</td>
-      <td>Enqueue one job and put old and new values in its state</td>
-    </tr>
-    <tr>
-      <td>When it runs</td>
-      <td>After commit, in the event trigger</td>
-      <td>After commit, as async Apex</td>
-    </tr>
-    <tr>
-      <td>Limit it spends</td>
-      <td>Event publishing allocation</td>
-      <td>Flex queue and the daily async Apex limit, shared with batch, schedulable, future, and every other Queueable</td>
-    </tr>
-    <tr>
-      <td>If it runs twice</td>
-      <td>Same <code>EventUuid</code> is ignored via the receipt</td>
-      <td>A retry runs the whole job. A partial insert can duplicate rows unless the same receipt is built</td>
-    </tr>
-    <tr>
-      <td>If processing is down</td>
-      <td>Standard-volume events can be replayed for about 24 hours</td>
-      <td>A job that exhausts retries is gone unless the payload was stored elsewhere</td>
-    </tr>
-    <tr>
-      <td>Who it runs as</td>
-      <td>Automated Process. The user is <code>Changed_By__c</code> on the event</td>
-      <td>The user who enqueued it</td>
-    </tr>
-    <tr>
-      <td>Payload</td>
-      <td><code>Changes__c</code>. Split only past ~120,000 characters</td>
-      <td>Heap and serializable job state. A later re-query cannot recover the old value</td>
-    </tr>
-  </tbody>
-</table>
-
-A Queueable would still be one job per batch and would still have its own governor limits. It would also place every tracked save behind the org’s other async work.
 
 ### Data model
 
