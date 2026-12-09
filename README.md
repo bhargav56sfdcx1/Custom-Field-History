@@ -53,33 +53,24 @@ When someone saves a record, four things happen.
 
 Each history line answers the same questions: which object, which record, which field, the old value, the new value, the action, who did it, and when. The long-term copy keeps that same shape.
 
-What people notice day to day:
 
-- The record save feels like a normal save.
-- The history line appears a moment later, not inside the save spinner.
-- A cancelled or failed save leaves no history line.
-- Changing what is tracked does not require a new project for each field. It does require a one-time hook on each new object. That hook is described for the delivery team under [What has to be true before history is captured](#what-has-to-be-true-before-history-is-captured).
+## Why platform event instead of Queable and Future
 
-## Why the log is written after the save
-
-The log is a message sent at the end of a successful save, not extra work inside the save.
-
-A background job was the other option. A job would also run after the save, but every Account and Contact save would wait in the same queue as the rest of the org’s background work. A message stays on its own path. If Salesforce delivers the same message twice, the second copy is ignored, so the log is not duplicated.
+The log is a message sent at the end of a successful save, not extra work inside the save Trigger. Adding a new queable method inside a exisitng trigger is difficult.
 
 The comparison an architect needs, including limits and failure handling, is in [Platform event instead of a Queueable](#platform-event-instead-of-a-queueable).
 
-## What has to be true before history is captured
+## What Configurarion is needed before history is captured
 
 Installing the package does not start logging a new object by itself. These are the business steps. The exact commands and the code snippet are in [Deploy and connect a new object](#deploy-and-connect-a-new-object).
 
 1. A developer deploys the package and gives admins the **Custom Field History Admin** permission.
-2. Account, Contact, and New Custom Object are already connected. Any other object needs a one-time connection, a few lines a developer adds once.
-3. Standard objects such as Lead or Opportunity appear in the picker only when the package is told to offer them. Account, Contact, Lead, Opportunity, Case, and Task are already offered. Custom objects appear on their own.
+2. Account, Contact, are already set up for testing you can disable them. Any other object needs a one-time setup, a few lines a developer adds once in the object trigger.
 4. An admin opens **Field History Configuration**, adds at least one field, leaves the object switched on, and clicks **Save configuration**.
 5. The note under that button is the expectation to set with the team: **the change is saved after deployment**, which can take up to a minute. History for that field starts after the deployment finishes, not the instant the button is clicked.
-6. People read the result in the apps below. On any other record page, an admin can add the component named **Record History**.
+6. To view the Audit trail record for a Object record page, an admin can add the component named **Record History**.
 
-The nightly archive is optional. Without it, history stays in the recent log and uses normal storage. With it, lines older than the retention window move to long-term storage.
+The nightly archive is optional. Without it, history stays in the recent log and uses normal storage. With it, lines older than the retention window move to long-term storagec(Big Object).
 
 ## Where to look
 
@@ -137,12 +128,12 @@ Two apps hold the new screens. Use them on a desktop browser.
 
 In the current org:
 
-- [Field History Configuration](https://orgfarm-1dc41ccba2-dev-ed.develop.lightning.force.com/lightning/n/Custom_Field_History_Config)
-- [Field History Explorer](https://orgfarm-1dc41ccba2-dev-ed.develop.lightning.force.com/lightning/n/Field_History_Explorer)
-- [Field History](https://orgfarm-1dc41ccba2-dev-ed.develop.lightning.force.com/lightning/n/Field_History_List)
-- [Field History Archive](https://orgfarm-1dc41ccba2-dev-ed.develop.lightning.force.com/lightning/n/Field_History_Archive)
+- [Field History Configuration](lightning/n/Custom_Field_History_Config)
+- [Field History Explorer](lightning/n/Field_History_Explorer)
+- [Field History](lightning/n/Field_History_List)
+- [Field History Archive](lightning/n/Field_History_Archive)
 
-The History tab on Account, Contact, and New Custom Object appears when the record is opened from one of these two apps. Opening the same Account from the Sales app still uses that app’s own page. In App Builder the piece to drop on a page is named **Record History**, and it can go on any record page.
+The History tab on Account, Contact, to view the Custom field field histroy ,  drop on the page the componet named **Record History**.
 
 ![Configuration screen: pick a field, see Active or Inactive, edit or delete, then save](docs/images/screen-config.svg)
 
@@ -152,7 +143,6 @@ The History tab on Account, Contact, and New Custom Object appears when the reco
 
 ## Rules for what gets tracked
 
-Two kinds of rules matter in planning and in UAT.
 
 **Choices someone makes** are written down on purpose: which object, which field, which actions, and whether tracking is on.
 
@@ -182,7 +172,7 @@ Two kinds of rules matter in planning and in UAT.
 
 ## About me
 
-I built this package for Salesforce orgs that have outgrown standard field history. I wanted a trail an admin can turn on per field, that still records a delete and a restore, and that does not make the person saving the record wait for the log. The screens in the first half, and the design in the technical section, are that tool.
+I built this package for Salesforce orgs that have outgrown standard field history. I wanted a trail an admin can turn on per field, that still records a delete and a restore. For any profression help to configirure the tool in your org please feel free to drop a email to bhargav56.sfdcx1@gmail.com
 
 The license is MIT. See [LICENSE](LICENSE).
 
