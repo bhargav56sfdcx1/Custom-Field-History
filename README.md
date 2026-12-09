@@ -134,24 +134,13 @@ In the current org:
 
 The History tab on Account, Contact, to view the Custom field field histroy ,  drop on the page the componet named **Record History**.
 
-![Configuration screen: pick a field, see Active or Inactive, edit or delete, then save](docs/images/screen-config.svg)
 
-![Explorer: recent history and an Archive tab, with filters for object, action, person, and dates](docs/images/screen-explorer.svg)
-
-![A record’s History tab: Salesforce history, this tool’s log, and the archive, together](docs/images/screen-record.svg)
 
 ## Rules for what gets tracked
 
-
-**Choices someone makes** are written down on purpose: which object, which field, which actions, and whether tracking is on.
-
-**Rules the tool applies on its own** fill in the gaps, and they block fields that would not make a useful or safe log.
-
-![Choices an admin sets, and rules the tool applies on its own](docs/images/config-rules.svg)
-
 ### Choices someone makes
 
-- Each field row records the object, the field, the four actions (create, update, delete, undelete), and Active or Inactive.
+- Configuration ,Each field row records the object, the field, the four actions (create, update, delete, undelete), and Active or Inactive.
 - Edit can change the actions and Active. It cannot change which object or field the row is about. Delete asks for confirmation, then removes that setup row.
 - An object-level switch pauses every field on that object and leaves the field list in place, so it can be turned back on later.
 - The same switch is where an admin allows that object to be copied into long-term storage.
