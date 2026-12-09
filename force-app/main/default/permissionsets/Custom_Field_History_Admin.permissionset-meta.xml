@@ -70,7 +70,7 @@
     </objectPermissions>
     <objectPermissions>
         <object>Custom_Field_History__c</object>
-        <allowCreate>true</allowCreate>
+        <allowCreate>false</allowCreate>
         <allowDelete>false</allowDelete>
         <allowEdit>false</allowEdit>
         <allowRead>true</allowRead>
