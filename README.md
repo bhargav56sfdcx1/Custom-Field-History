@@ -2,7 +2,6 @@
 
 This tool keeps a readable log of field changes on Salesforce records. It covers more fields than Salesforce’s built-in history, and it includes deletes and restores.
 
-**Product owners and scrum masters** can stop at [Technical details](#technical-details). The first half is the problem, the outcome, the screens, and the rules an admin follows.
 
 **Salesforce architects and leads** should read the first half for the outcome, then [Technical details](#technical-details) for the objects, the message design, the deploy, and the rules the code enforces.
 
