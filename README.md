@@ -1,13 +1,13 @@
 # Custom Field History
 
-This tool keeps a readable log of field changes on Salesforce records. It covers more fields than Salesforce’s built-in history, and it includes deletes and restores.
+This tool keeps a readable Audit trail of field changes on Salesforce records. It covers more fields than Salesforce’s built-in history, and it includes deletes and restores.
 
 
-**Salesforce architects and leads** should read the first half for the outcome, then [Technical details](#technical-details) for the objects, the message design, the deploy, and the rules the code enforces.
+**Salesforce architects and leads** can understand the design and details in this section  [Technical details](#technical-details) for the objects, the message design, steps to deploy in your org, and the rules the code enforces.
 
 ## The problem
 
-Salesforce already has field history. It is not enough for a team that needs a full trail.
+Salesforce already has field history. It is not enough for a team that needs a full Audit trail.
 
 <table>
   <thead>
@@ -40,14 +40,15 @@ Teams then either stop tracking fields they care about, or they ask for a custom
 
 ## How the tool works
 
-An admin chooses the object, the fields, and which actions to record: create, update, delete, and undelete. That choice lives in configuration, not in a new piece of code for each field.
+An admin chooses the object, the fields, and which actions to record: create, update, delete, and undelete. That choice lives in configuration(Custom Meta Data)
 
-When someone saves a record, four things happen.
 
-1. **Decide.** The save looks at the configuration and keeps only the fields that admin turned on for that action. An object can be paused without deleting the field list.
-2. **Hand off.** The save sends one message that describes the whole save. The person’s screen finishes as soon as their record is saved. If the save is cancelled, no message is sent and nothing is logged.
-3. **Record.** A separate step turns that message into one history line per changed field: what it was, what it is, who changed it, and when. One bad line is stored in a failure log. The other lines still save.
-4. **Keep.** A nightly job moves older lines into long-term storage, then removes them from the recent log only after the copy succeeds. Recent history stays easy to search. Older history stops using the storage the org pays for on normal records. The default is to move lines older than 7 days. The job runs at 2:00 in the morning.
+When someone saves a record,for example say  Account Status, four things happen.
+
+1. **Decide.** The save looks at the configuration for 'Account Status' and if audit trail is enable for update. 
+2. **Hand off.** The Update sends one platform event that describes the whole save. 
+3. **Record.** A separate step turns that message into one history line per changed field: what it Old value, what it New Value, who changed it, and timestap.
+4. **Keep.** A nightly job moves older lines into long-term storage, then removes them from the recent log only after the copy succeeds. Recent history stays easy to search. Older history stops using the storage the org pays for on normal records. T
 
 ![A record save becomes one message, then recent history lines, then long-term storage](docs/images/how-it-works.svg)
 
@@ -55,8 +56,6 @@ Each history line answers the same questions: which object, which record, which 
 
 
 ## Why platform event instead of Queable and Future
-
-The log is a message sent at the end of a successful save, not extra work inside the save Trigger. Adding a new queable method inside a exisitng trigger is difficult.
 
 The comparison an architect needs, including limits and failure handling, is in [Platform event instead of a Queueable](#platform-event-instead-of-a-queueable).
 
@@ -152,8 +151,6 @@ The History tab on Account, Contact, to view the Custom field field histroy ,  d
 
 ### Choices someone makes
 
-- A standard object is offered in the picker only when someone has included it. Account, Contact, Lead, Opportunity, Case, and Task are included with the package. A custom object does not need that step.
-- An exclude entry hides an object that would otherwise appear.
 - Each field row records the object, the field, the four actions (create, update, delete, undelete), and Active or Inactive.
 - Edit can change the actions and Active. It cannot change which object or field the row is about. Delete asks for confirmation, then removes that setup row.
 - An object-level switch pauses every field on that object and leaves the field list in place, so it can be turned back on later.
@@ -161,18 +158,18 @@ The History tab on Account, Contact, to view the Custom field field histroy ,  d
 - A field Salesforce is already tracking in its own history cannot also be Active here. The row can be set to Inactive so it can be removed. The point is one trail per field, not two copies.
 - If the object switch is on, save requires at least one Active field. A paused object can be saved with none.
 
-### Rules the tool applies on its own
+### Few things to be aware of:
 
 - A new field is saved with all four actions selected, and as Active, unless the admin clears them.
 - An object with no pause switch is treated as on. Lines are still written only for Active fields.
 - Long text, rich text, and system fields (such as Id, Created Date, and Last Modified Date) are not offered. They change on their own or are too large for the message.
 - Custom settings, objects nobody can edit, and Salesforce’s own history, feed, and share tables are not offered.
-- A field that is configured and Active still produces nothing until that object has the one-time connection described above.
+- A field that is configured and Active still produces nothing until that object has the trigger updated as described above.
 - After **Save configuration**, the screen updates immediately, and the real setup is stored when the deployment finishes.
 
 ## About me
 
-I built this package for Salesforce orgs that have outgrown standard field history. I wanted a trail an admin can turn on per field, that still records a delete and a restore. For any profression help to configirure the tool in your org please feel free to drop a email to bhargav56.sfdcx1@gmail.com
+I built this package for Salesforce orgs that have outgrown standard field history. I wanted a Audit Trail an admin can turn on per field and also easy to setup and have a option to clear storage. For any profression help to configirure the tool in your org please feel free to reachout to me @ bhargav56.sfdcx1@gmail.com
 
 The license is MIT. See [LICENSE](LICENSE).
 
