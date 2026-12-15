@@ -134,9 +134,7 @@ The History tab on Account, Contact, to view the Custom field field histroy ,  d
 
 
 
-## Rules for what gets tracked
-
-### Choices someone makes
+## Rules for what/how things gets tracked 
 
 - Configuration ,Each field row records the object, the field, the four actions (create, update, delete, undelete), and Active or Inactive.
 - Edit can change the actions and Active. It cannot change which object or field the row is about. Delete asks for confirmation, then removes that setup row.
