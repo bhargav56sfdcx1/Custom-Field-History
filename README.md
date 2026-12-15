@@ -57,10 +57,6 @@ When someone saves a record,for example say  Account Status, four things happen.
 Each history line answers the same questions: which object, which record, which field, the old value, the new value, the action, who did it, and when. The long-term copy keeps that same shape.
 
 
-## Why platform event instead of Queable and Future
-
-The comparison an architect needs, including limits and failure handling, is in [Platform event instead of a Queueable](#platform-event-instead-of-a-queueable).
-
 ## What Configurarion is needed before history is captured
 
 Installing the package does not start logging a new object by itself. These are the business steps. The exact commands and the code snippet are in [Deploy and connect a new object](#deploy-and-connect-a-new-object).
